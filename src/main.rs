@@ -14,7 +14,7 @@ use auto_launch::AutoLaunch;
 use chrono::{DateTime, Local, Utc};
 use os::{animations_on, notify, update_strip};
 use slint::winit_030::{EventResult, WinitWindowAccessor, winit};
-use slint::{ComponentHandle, PhysicalPosition, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, ModelRc, PhysicalPosition, Timer, TimerMode, VecModel};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -167,6 +167,20 @@ fn fill_flyout(s: &State) {
             f.set_weekly_percent(wp.into());
             f.set_weekly_digits(VecModel::from_slice(&display::numeral_cells(wp)));
             f.set_weekly_reset(reset(&u.weekly));
+            let rows: Vec<ModelRow> = u
+                .models
+                .iter()
+                .map(|m| ModelRow {
+                    label: format!("Weekly, {}", m.name).into(),
+                    percent: display::icon_percent(m.limit.percent).into(),
+                    reset: if display::same_reset(m.limit.resets_at, u.weekly.resets_at) {
+                        "".into()
+                    } else {
+                        reset(&m.limit)
+                    },
+                })
+                .collect();
+            f.set_models(ModelRc::new(VecModel::from(rows)));
             f.set_updated(display::updated_text(*at, now).into());
             f.set_stale(s.error.is_some());
         }

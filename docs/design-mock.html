@@ -246,9 +246,18 @@ function limit(label, reset, percent, numCell) {
   return el;
 }
 
+// Per-model row: plain percent instead of a numeral; no reset line when it matches Weekly.
+function modelRow(label, percent) {
+  const el = document.createElement('section');
+  el.className = 'limit';
+  el.innerHTML = `<div class="head"><span class="label">${label}</span><span class="reset">${percent}%</span></div>`;
+  el.append(bar(percent, 50, 4, 4));
+  return el;
+}
+
 function flyout(id, stale) {
   const f = document.getElementById(id);
-  f.append(limit('Current session', 'Resets in 2h 12m', 94, 5), limit('Weekly', 'Resets Thu 17:00', 13, 3));
+  f.append(limit('Current session', 'Resets in 2h 12m', 94, 5), limit('Weekly', 'Resets Thu 17:00', 13, 3), modelRow('Weekly, Fable', 34));
   if (stale) f.insertAdjacentHTML('beforeend', `<div class="warn">Couldn't update. Last updated 12 min ago.</div>`);
   f.insertAdjacentHTML('beforeend', `<div class="divider"></div><div class="foot"><span class="updated">${stale ? 'Updated 12 min ago' : 'Updated 1 min ago'}</span><button class="refresh" aria-label="Refresh">&#xE72C;</button></div>`);
 }

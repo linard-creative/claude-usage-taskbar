@@ -298,6 +298,55 @@ export component Strip inherits Window {
     }
 }
 
+export struct ModelRow {
+    label: string,
+    percent: int,
+    reset: string, // empty when it resets with the weekly limit
+}
+
+component ModelLimitRow inherits VerticalLayout {
+    in property <string> label;
+    in property <int> percent;
+    in property <string> reset;
+    in property <bool> stale;
+    in property <bool> shown;
+    in property <bool> sweep;
+    spacing: 10px;
+    HorizontalLayout {
+        Text {
+            text: label;
+            font-size: 14px;
+            font-weight: 600;
+            color: Theme.text;
+        }
+
+        Text {
+            text: "\{percent}%";
+            font-size: 12px;
+            color: Theme.muted;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        MatrixBar {
+            label: label;
+            percent: percent;
+            stale: stale;
+            shown: shown;
+            sweep: sweep;
+        }
+    }
+
+    if reset != "": Text {
+        text: reset;
+        font-size: 12px;
+        color: Theme.muted;
+    }
+}
+
 export component Flyout inherits Window {
     in property <int> session-percent;
     in property <[bool]> session-digits;
@@ -305,6 +354,7 @@ export component Flyout inherits Window {
     in property <int> weekly-percent;
     in property <[bool]> weekly-digits;
     in property <string> weekly-reset;
+    in property <[ModelRow]> models;
     in property <string> updated;
     in property <string> message;
     in property <bool> stale;
@@ -351,6 +401,15 @@ export component Flyout inherits Window {
                     digits: weekly-digits;
                     digit-cell: 3px;
                     reset: weekly-reset;
+                    stale: stale;
+                    shown: shown;
+                    sweep: sweep;
+                }
+
+                for m in models: ModelLimitRow {
+                    label: m.label;
+                    percent: m.percent;
+                    reset: m.reset;
                     stale: stale;
                     shown: shown;
                     sweep: sweep;

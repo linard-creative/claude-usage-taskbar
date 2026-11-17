@@ -70,11 +70,27 @@ where
         let t = reset_phrase(l.resets_at, now, tz);
         format!("{name} {}% · {t}", icon_percent(l.percent))
     };
-    format!(
+    let mut out = format!(
         "{}\n{}",
         line("Session", &u.session),
         line("Weekly", &u.weekly)
-    )
+    );
+    for m in &u.models {
+        out += &format!("\n{} {}%", m.name, icon_percent(m.limit.percent));
+        if !same_reset(m.limit.resets_at, u.weekly.resets_at) {
+            out += &format!(" · {}", reset_phrase(m.limit.resets_at, now, tz));
+        }
+    }
+    out
+}
+
+/// True when both resets are unknown, or both known and under a minute apart.
+pub fn same_reset(a: Option<DateTime<Utc>>, b: Option<DateTime<Utc>>) -> bool {
+    match (a, b) {
+        (None, None) => true,
+        (Some(a), Some(b)) => (a - b).num_seconds().abs() < 60,
+        _ => false,
+    }
 }
 
 pub fn updated_text(at: DateTime<Utc>, now: DateTime<Utc>) -> String {
@@ -231,7 +247,7 @@ pub fn error_text(e: UsageError, has_data: bool, minutes_since: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::usage::{Limit, Usage, UsageError};
+    use crate::usage::{Limit, ModelLimit, Usage, UsageError};
     use chrono::{Duration, TimeZone, Utc};
 
     fn u(s: f64, w: f64) -> Usage {
@@ -244,6 +260,7 @@ mod tests {
                 percent: w,
                 resets_at: None,
             },
+            models: vec![],
         }
     }
     fn now() -> chrono::DateTime<Utc> {
@@ -303,6 +320,39 @@ mod tests {
             tooltip(&x, now(), &Utc),
             "Session 42% · resets in 2h 13m\nWeekly 18% · resets Mon 09:00"
         );
+    }
+    #[test]
+    fn same_reset_ignores_seconds() {
+        let t = Utc.with_ymd_and_hms(2026, 11, 19, 9, 0, 0).unwrap();
+        assert!(same_reset(Some(t), Some(t + Duration::milliseconds(466))));
+        assert!(same_reset(None, None));
+        assert!(!same_reset(Some(t), None));
+        assert!(!same_reset(Some(t), Some(t + Duration::hours(1))));
+    }
+    #[test]
+    fn tooltip_adds_short_model_lines() {
+        let wk = Utc.with_ymd_and_hms(2026, 11, 23, 9, 0, 0).unwrap();
+        let mut x = u(42.0, 18.0);
+        x.session.resets_at = Some(now() + Duration::minutes(133));
+        x.weekly.resets_at = Some(wk);
+        let m = |name: &str, p, at| ModelLimit {
+            name: name.into(),
+            limit: Limit {
+                percent: p,
+                resets_at: at,
+            },
+        };
+        x.models = vec![
+            m("Fable", 34.0, Some(wk)),
+            m("Opus", 27.4, Some(wk)),
+            m("Sonnet", 88.0, Some(wk + Duration::hours(1))),
+        ];
+        let tip = tooltip(&x, now(), &Utc);
+        assert_eq!(
+            tip,
+            "Session 42% · resets in 2h 13m\nWeekly 18% · resets Mon 09:00\nFable 34%\nOpus 27%\nSonnet 88% · resets Mon 10:00"
+        );
+        assert!(tip.encode_utf16().count() < 128); // Windows cuts tooltips at 128
     }
     #[test]
     fn strip_age_minutes() {

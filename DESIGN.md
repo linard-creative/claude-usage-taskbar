@@ -90,13 +90,19 @@ Width 290px, padding 20px.
 │ Weekly               Resets Thu 17:00│
 │ ▪▪▪  (13% in 3px cells)              │
 │ ▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  │
+│                                      │  22px
+│ Weekly, Fable                    34% │  one row per model limit
+│ ▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯▯  │  matrix bar 50×4, no numeral
 │ Couldn't update. Last updated 12 min │  only when there is a message
 │ ──────────────────────────────────── │  divider: 20px above, 14px below
 │ Updated 1 min ago                (↻) │
 ╰──────────────────────────────────────╯
 ```
 
-- Everything left-aligned except the reset time and Refresh (right).
+- Model rows ("Weekly, <model>") show a plain percent (right, muted) instead of
+  the pixel numeral. The reset line appears only when the model resets at a
+  different time than Weekly; same reset (under 60 s apart) shows none.
+- Everything left-aligned except the reset time, the model percent and Refresh (right).
 - Refresh: icon only, 32 × 32px, `surface-raised`, 1px `border`; hover and
   keyboard focus show the accent. The icon is the refresh glyph `E72C` from
   Segoe Fluent Icons (built into Windows 11), 14px, in `text`. Screen readers

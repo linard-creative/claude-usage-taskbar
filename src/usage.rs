@@ -1,5 +1,5 @@
 use chrono::{DateTime, Utc};
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -17,6 +17,33 @@ pub struct Usage {
     pub session: Limit,
     #[serde(rename = "seven_day")]
     pub weekly: Limit,
+    #[serde(rename = "limits", default, deserialize_with = "model_limits")]
+    pub models: Vec<ModelLimit>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ModelLimit {
+    pub name: String,
+    pub limit: Limit,
+}
+
+/// Per-model weekly limits; anything unexpected is skipped, never an error.
+fn model_limits<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<ModelLimit>, D::Error> {
+    let v = serde_json::Value::deserialize(d)?;
+    let items = v.as_array().map(Vec::as_slice).unwrap_or_default();
+    Ok(items
+        .iter()
+        .filter(|l| l["kind"] == "weekly_scoped")
+        .filter_map(|l| {
+            Some(ModelLimit {
+                name: l["scope"]["model"]["display_name"].as_str()?.to_string(),
+                limit: Limit {
+                    percent: l["percent"].as_f64()?,
+                    resets_at: l["resets_at"].as_str().and_then(|s| s.parse().ok()),
+                },
+            })
+        })
+        .collect())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -193,6 +220,35 @@ mod tests {
         );
         assert_eq!(u.weekly.percent, 18.5);
         assert_eq!(u.weekly.resets_at, None);
+    }
+
+    #[test]
+    fn reads_model_limits_from_fixture() {
+        let u = parse_usage(include_str!("../tests/fixtures/usage.json")).unwrap();
+        assert_eq!(u.models.len(), 1);
+        assert_eq!(u.models[0].name, "Fable");
+        assert_eq!(u.models[0].limit.percent, 0.0);
+        assert_eq!(
+            u.models[0].limit.resets_at.unwrap().to_rfc3339(),
+            "2026-11-19T09:00:00+00:00"
+        );
+    }
+
+    #[test]
+    fn odd_limits_give_no_models() {
+        let base = r#""five_hour":{"utilization":1.0,"resets_at":null},"seven_day":{"utilization":2.0,"resets_at":null}"#;
+        for limits in [
+            "",
+            r#","limits":null"#,
+            r#","limits":{"a":1}"#,
+            r#","limits":[{"kind":"weekly_scoped","percent":5,"scope":null}]"#,
+            r#","limits":[{"kind":"weekly_scoped","percent":5,"scope":{"model":{"display_name":null}}}]"#,
+            r#","limits":[{"kind":"session","percent":5,"scope":{"model":{"display_name":"X"}}}]"#,
+        ] {
+            let u = parse_usage(&format!("{{{base}{limits}}}")).unwrap();
+            assert_eq!(u.weekly.percent, 2.0);
+            assert!(u.models.is_empty(), "{limits}");
+        }
     }
 
     #[test]

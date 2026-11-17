@@ -172,3 +172,20 @@ Design: [DESIGN.md](../DESIGN.md) "Settings" · Mock: [design-mock.html](design-
 - [x] "Notify at": click, drag and arrow keys move it between 50% and 99%; it goes grey when "Near a limit" is off — `completed`
 - [x] Tab moves through every control, with an orange focus ring — `completed`
 - [x] On the Mac: same checks (labels say "Text in menu bar" and "Start at login") — `completed`
+
+## M7 — Model limits in the flyout — `completed`
+
+Design: [specs/2026-11-18-model-limits-design.md](superpowers/specs/2026-11-18-model-limits-design.md)
+
+- [x] Owner approves the design — `completed`
+- [x] Plan written: [plans/2026-11-18-model-limits.md](superpowers/plans/2026-11-18-model-limits.md) — `completed`
+- [x] Task 1 — Parse model limits — `completed`
+- [x] Task 2 — Tooltip lines — `completed`
+- [x] Task 3 — Model rows in the flyout — `completed`
+
+### Your checks (owner) — `completed`
+- [x] Flyout shows a "Weekly, <model>" bar per model, matching claude.ai Settings → Usage — `completed`
+- [x] Tooltip shows a line per model — `completed`
+- [x] Icon color and notifications still follow only session and weekly — `completed`
+- [x] Turn off Wi-Fi, press Refresh: all bars, model bars too, go grey; turn Wi-Fi back on — `completed`
+- [x] The flyout with model rows sits fully above the taskbar (below the menu bar on the Mac) — `completed`
