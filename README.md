@@ -45,7 +45,8 @@ cargo build --release
 ```
 
 Then run `target\release\claude-usage-tray.exe` (Windows). On macOS, run
-`scripts/test-app.sh` to build the `.app` and open it.
+`scripts/test-app.sh` to build the `.app` and open it, or `scripts/build.sh` to
+only build it into `output/Claude Usage.app`.
 
 ## Files
 

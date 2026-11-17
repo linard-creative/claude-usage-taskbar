@@ -14,8 +14,10 @@ pub const STRIP_LABEL: &str = "Text in menu bar";
 pub const REFRESH_GLYPH: &str = "↻";
 pub const GLYPH_FONT: &str = ""; // the default font has the arrow
 pub const ICON_FONT: &str = "/System/Library/Fonts/Supplemental/Arial Bold.ttf";
+/// tray-icon draws the icon 22pt tall (full menu bar); system icons are ~16pt.
+pub const ICON_SCALE: f32 = 0.72;
 
-/// Must match `CFBundleIdentifier` in the app bundle (`scripts/test-app.sh`).
+/// Must match `CFBundleIdentifier` in the app bundle (`scripts/build.sh`).
 const BUNDLE_ID: &str = "com.linardcreative.ClaudeUsageTray";
 
 /// False when another copy already runs.

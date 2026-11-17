@@ -11,6 +11,7 @@ pub const STRIP_LABEL: &str = "Strip on taskbar";
 pub const REFRESH_GLYPH: &str = "\u{E72C}"; // refresh arrow
 pub const GLYPH_FONT: &str = "Segoe Fluent Icons"; // built into Windows 11
 pub const ICON_FONT: &str = r"C:\Windows\Fonts\segoeuib.ttf";
+pub const ICON_SCALE: f32 = 1.0;
 
 /// Notification sender id; Windows shows "Claude usage" as the sender name.
 const APP_ID: &str = "linardcreative.ClaudeUsageTray";
