@@ -75,8 +75,18 @@ fn draw_text(pm: &mut Pixmap, text: &str, px: f32) {
 }
 
 /// tiny-skia is premultiplied; tray-icon wants straight RGBA.
+/// Also shrinks the frame by `ICON_SCALE`, centred, to match the system's icons.
 fn to_rgba(pm: &Pixmap) -> Vec<u8> {
-    pm.pixels()
+    let s = crate::os::ICON_SCALE;
+    let mut out = Pixmap::new(SIZE, SIZE).unwrap();
+    let off = SIZE as f32 * (1.0 - s) / 2.0;
+    let paint = PixmapPaint {
+        quality: FilterQuality::Bilinear,
+        ..PixmapPaint::default()
+    };
+    let t = Transform::from_scale(s, s).post_translate(off, off);
+    out.draw_pixmap(0, 0, pm.as_ref(), &paint, t, None);
+    out.pixels()
         .iter()
         .flat_map(|p| {
             let c = p.demultiply();

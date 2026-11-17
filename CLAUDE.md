@@ -24,7 +24,8 @@ Visual design (pixel matrix look, colors, radii, flyout and strip layout):
 - Tests: `cargo test`
 - Owner's manual test (Windows): `scripts\test-app.cmd` (build release + start in tray), `scripts\test-app.cmd stop`
 - Owner's manual test (Mac): `scripts/test-app.sh` (build release, make the .app,
-  sign it ad-hoc, open it), `scripts/test-app.sh stop`.
+  sign it ad-hoc, open it), `scripts/test-app.sh stop`. Build only, into
+  `output/Claude Usage.app`: `scripts/build.sh`.
 - Full check before calling work done: the `check` skill (fmt + clippy + tests)
 
 ## Project skills (`.claude/skills/`)
