@@ -375,12 +375,25 @@ fn main() {
         on_main(move |state, _| set_autostart(&state.borrow(), on));
     });
 
+    let strip = Strip::new().expect("strip window");
+    let sw = strip.as_weak();
+    strip.on_clicked(move || {
+        let w = sw.unwrap();
+        let (pos, size) = (w.window().position(), w.window().size());
+        // The strip stands in for the tray icon, so the flyout opens above it the same way.
+        let rect = tray_icon::Rect {
+            position: tray_icon::dpi::PhysicalPosition::new(pos.x.into(), pos.y.into()),
+            size: tray_icon::dpi::PhysicalSize::new(size.width, size.height),
+        };
+        on_main(move |state, _| toggle_flyout(&state.borrow(), rect));
+    });
+
     let state = Rc::new(RefCell::new(State {
         last: None,
         error: None,
         settings,
         flyout,
-        strip: Strip::new().expect("strip window"),
+        strip,
         settings_window,
         logo: icon::logo_frame(Some(&settings::config_dir().join("logo.png"))),
         autostart: (auto, autostart),

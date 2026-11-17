@@ -206,6 +206,7 @@ export component Strip inherits Window {
     in property <bool> motion: true; // false: swap the text without fading
     in property <bool> show-times: true; // false: no age or reset text, numbers only
     property <bool> show-reset;
+    callback clicked(); // opens or closes the flyout, like a tray icon click
 
     title: "Claude usage strip"; // the app finds this window by its title
     no-frame: true;
@@ -272,6 +273,13 @@ export component Strip inherits Window {
                     opacity: show-reset && reset != "" ? 1 : 0;
                     animate opacity { duration: motion ? 400ms : 0ms; }
                 }
+            }
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => {
+                root.clicked();
             }
         }
     }
