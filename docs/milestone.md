@@ -132,7 +132,7 @@ Design: [DESIGN.md](../DESIGN.md) · Mock: [design-mock.html](design-mock.html)
 - [x] Bars and numbers stay sharp at your display scaling — `completed`
 - [x] Rename the credentials file, Refresh: cells go grey; rename back — `completed`
 
-## M5 — macOS support — `processing`
+## M5 — macOS support — `completed`
 
 Design: [specs/2026-11-17-macos-support-design.md](superpowers/specs/2026-11-17-macos-support-design.md)
 
@@ -141,7 +141,7 @@ Design: [specs/2026-11-17-macos-support-design.md](superpowers/specs/2026-11-17-
 - [x] Task 3 — macOS code and `scripts/test-app.sh` — `completed`
 - [x] Task 4 — Docs — `completed`
 - [x] Task 5 — Build and check on the Mac (36/36) — `completed`
-- [ ] Task 6 — Back on Windows: check + Windows checks — `pending`
+- [x] Task 6 — Back on Windows: check (37/37) + Windows checks — `completed`
 
 ### Your checks (owner) on the Mac — `completed`
 - [x] Numbers match claude.ai Settings → Usage. The first run asks to allow `security` to read "Claude Code-credentials"; "Always Allow" stops it asking again after rebuilds — `completed`
@@ -154,5 +154,5 @@ Design: [specs/2026-11-17-macos-support-design.md](superpowers/specs/2026-11-17-
 - [x] A second copy doesn't start: run `open -n "target/release/Claude Usage.app"` (plain `open` only brings the running copy forward) and confirm only one menu bar icon remains — `completed`
 - [x] `logo.png` in `~/Library/Application Support/claude-usage-tray/` shows — `completed`
 
-### Your checks (owner) on Windows — `pending`
-- [ ] M1–M4 checks still pass — `pending`
+### Your checks (owner) on Windows — `completed`
+- [x] M1–M4 checks still pass — `completed`
