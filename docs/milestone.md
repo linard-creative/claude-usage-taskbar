@@ -140,19 +140,19 @@ Design: [specs/2026-11-17-macos-support-design.md](superpowers/specs/2026-11-17-
 - [x] Task 2 — Windows code moved to `os_windows.rs` — `completed`
 - [x] Task 3 — macOS code and `scripts/test-app.sh` — `completed`
 - [x] Task 4 — Docs — `completed`
-- [ ] Task 5 — Build and check on the Mac — `pending`
+- [x] Task 5 — Build and check on the Mac (36/36) — `completed`
 - [ ] Task 6 — Back on Windows: check + Windows checks — `pending`
 
-### Your checks (owner) on the Mac — `pending`
-- [ ] Numbers match claude.ai Settings → Usage. The first run asks to allow `security` to read "Claude Code-credentials"; "Always Allow" stops it asking again after rebuilds — `pending`
-- [ ] Deny check: click Deny on the first Keychain prompt; no new prompt within 10 minutes; Refresh asks again — `pending`
-- [ ] No Dock icon, no Cmd-Tab entry. The menu bar icon animates and goes grey when an update fails — `pending`
-- [ ] The flyout opens under the icon, closes on clicking elsewhere and on Esc, and looks right in light and dark mode — `pending`
-- [ ] "Text in menu bar" shows the numbers, and the age once an update fails — `pending`
-- [ ] Notifications appear (allow them when macOS asks) — `pending`
-- [ ] Start at login survives a log out and in — `pending`
-- [ ] A second copy doesn't start: run `open -n "target/release/Claude Usage.app"` (plain `open` only brings the running copy forward) and confirm only one menu bar icon remains — `pending`
-- [ ] `logo.png` in `~/Library/Application Support/claude-usage-tray/` shows — `pending`
+### Your checks (owner) on the Mac — `completed`
+- [x] Numbers match claude.ai Settings → Usage. The first run asks to allow `security` to read "Claude Code-credentials"; "Always Allow" stops it asking again after rebuilds — `completed`
+- [x] Deny check: click Deny on the first Keychain prompt; no new prompt within 10 minutes; Refresh asks again — `completed`
+- [x] No Dock icon, no Cmd-Tab entry. The menu bar icon animates and goes grey when an update fails — `completed`
+- [x] The flyout opens under the icon, closes on clicking elsewhere and on Esc, and looks right in light and dark mode — `completed`
+- [x] "Text in menu bar" shows the numbers, and the age once an update fails — `completed`
+- [x] Notifications appear (allow them when macOS asks) — `completed`
+- [x] Start at login survives a log out and in — `completed`
+- [x] A second copy doesn't start: run `open -n "target/release/Claude Usage.app"` (plain `open` only brings the running copy forward) and confirm only one menu bar icon remains — `completed`
+- [x] `logo.png` in `~/Library/Application Support/claude-usage-tray/` shows — `completed`
 
 ### Your checks (owner) on Windows — `pending`
 - [ ] M1–M4 checks still pass — `pending`
