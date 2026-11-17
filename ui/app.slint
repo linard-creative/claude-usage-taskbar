@@ -71,6 +71,8 @@ component IconButton inherits Rectangle {
     in property <string> icon; // a glyph from `font`
     in property <string> font;
     in property <string> label; // what screen readers say
+    in property <bool> busy; // dims the icon and, with `spin`, turns it
+    in property <bool> spin;
     callback clicked();
     width: 32px;
     height: 32px;
@@ -92,6 +94,8 @@ component IconButton inherits Rectangle {
         color: Theme.text;
         horizontal-alignment: center;
         vertical-alignment: center;
+        opacity: root.busy ? 0.5 : 1;
+        transform-rotation: root.busy && root.spin ? Math.mod(animation-tick(), 1s) / 1s * 360deg : 0deg;
     }
 
     touch := TouchArea {
@@ -218,7 +222,8 @@ export component Strip inherits Window {
         border-radius: 12px;
         background: Theme.surface;
         border-width: 1px;
-        border-color: Theme.border;
+        border-color: strip-touch.has-hover ? Theme.accent : Theme.border;
+        animate border-color { duration: motion ? 120ms : 0ms; }
 
         HorizontalLayout {
             padding-left: 12px;
@@ -276,7 +281,7 @@ export component Strip inherits Window {
             }
         }
 
-        TouchArea {
+        strip-touch := TouchArea {
             mouse-cursor: pointer;
             clicked => {
                 root.clicked();
@@ -307,6 +312,7 @@ export component Flyout inherits Window {
     in property <bool> sweep; // false when Windows animations are off
     in property <string> refresh-glyph;
     in property <string> glyph-font;
+    property <bool> refreshing;
     callback refresh();
 
     title: "Claude usage";
@@ -379,11 +385,25 @@ export component Flyout inherits Window {
                     icon: root.refresh-glyph;
                     font: root.glyph-font;
                     label: "Refresh";
+                    busy: root.refreshing;
+                    spin: root.sweep;
                     clicked => {
-                        root.refresh();
+                        if !root.refreshing {
+                            root.refreshing = true;
+                            root.refresh();
+                        }
                     }
                 }
             }
+        }
+    }
+
+    // Clicks are ignored for 1.5s after a Refresh so it can't be spammed.
+    Timer {
+        interval: 1.5s;
+        running: root.refreshing;
+        triggered => {
+            root.refreshing = false;
         }
     }
 }
