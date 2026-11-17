@@ -51,10 +51,9 @@ builds and runs it on the Mac and does the checks there.
   owner's Mac (owner, 2026-11-17), so Mac builds and compile fixes happen in a
   Claude Code session there. The owner does the hands-on Mac checks. The Mac
   needs Xcode Command Line Tools and rustup.
-- The project has no git, so the folder is copied between the two computers.
-  Work happens on one computer at a time, and the folder is copied over before
-  switching, so the two copies never both change. The plan says at each switch
-  which way to copy.
+- Code moves between the two computers through git (GitHub, branch `main`).
+  Work happens on one computer at a time: push before switching, pull after.
+  (Updated 2026-11-17 when the owner added git; it was folder copies before.)
 - Slint's event loop stays on the main thread, which macOS requires for the menu
   bar icon anyway.
 - The theme, colors and radii in `DESIGN.md` apply on both systems.

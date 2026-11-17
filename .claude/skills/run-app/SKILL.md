@@ -24,5 +24,5 @@ To stop it: right-click the tray icon > Quit, or repeat step 1.
 
 - Stop: `scripts/test-app.sh stop`
 - Build and launch (release, as "Claude Usage.app", signed ad-hoc):
-  `scripts/test-app.sh` (first time: `chmod +x scripts/test-app.sh`)
+  `scripts/test-app.sh`
 - Tell the owner where to look: top right in the menu bar. There is no Dock icon.

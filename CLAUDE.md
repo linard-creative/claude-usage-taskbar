@@ -13,7 +13,9 @@ Visual design (pixel matrix look, colors, radii, flyout and strip layout):
   course. Claude writes the code. Explain only what they need to run, check, or
   decide, in plain words, and give the exact command to run.
 - **Before writing or changing any code, invoke the `ponytail:ponytail` skill.**
-- No git yet. Don't run `git init` or commit; the owner adds git when done.
+- Git: the repo is on GitHub (`origin`, branch `main`). Commit only when the
+  owner asks, and never push without asking. Code moves between the Windows PC
+  and the Mac through git: commit and push on one, `git pull` on the other.
 
 ## Commands
 
@@ -22,8 +24,7 @@ Visual design (pixel matrix look, colors, radii, flyout and strip layout):
 - Tests: `cargo test`
 - Owner's manual test (Windows): `scripts\test-app.cmd` (build release + start in tray), `scripts\test-app.cmd stop`
 - Owner's manual test (Mac): `scripts/test-app.sh` (build release, make the .app,
-  sign it ad-hoc, open it), `scripts/test-app.sh stop`. First time:
-  `chmod +x scripts/test-app.sh`.
+  sign it ad-hoc, open it), `scripts/test-app.sh stop`.
 - Full check before calling work done: the `check` skill (fmt + clippy + tests)
 
 ## Project skills (`.claude/skills/`)

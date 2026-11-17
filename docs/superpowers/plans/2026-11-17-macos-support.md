@@ -15,8 +15,8 @@
 - Only ever **read** the login: the file on Windows, the Keychain (service `Claude Code-credentials`) on macOS. Never write, refresh or copy it.
 - The token goes only to `https://api.anthropic.com`; never printed, logged, or put in an error, fixture or test. `security`'s stdout/stderr are never logged.
 - No Windows regression: the Windows app looks and behaves exactly as today. Every existing test keeps passing.
-- No git: there are no commit steps. Each task ends with the `check` skill (fmt + clippy `-D warnings` + tests) instead.
-- Code is written on Windows (Tasks 1–4), then the owner copies the whole project folder to the Mac (Task 5), then back (Task 6). Never both at once.
+- Tasks 1–4 ran before the project had git, so they have no commit steps; each ends with the `check` skill (fmt + clippy `-D warnings` + tests).
+- Code moves through git (GitHub `origin`, branch `main`): written on Windows (Tasks 1–4) and pushed, pulled on the Mac (Task 5) with its fixes pushed back, pulled on Windows (Task 6). Push before switching computers; never change both at once.
 - macOS bundle id: `com.linardcreative.ClaudeUsageTray`. Display name: `Claude usage`.
 - macOS labels: menu item and settings switch "Start at login"; style option "Text in menu bar".
 - Menu bar text: `42% · 18%`; stale: `42% · 18% · 12m ago`; `Loading…`; `Usage unavailable`; styles A and B: no text.
@@ -257,7 +257,7 @@ Expected: compiles. If it fails only inside a dependency's build script (C code 
 
 ### Task 5: Build and check on the Mac (Claude Code on the owner's Mac)
 
-Before: the owner copies the whole project folder (without `target/`) to the Mac. Needs Xcode Command Line Tools (`xcode-select --install`) and rustup.
+Before: the owner pushes from Windows, then on the Mac runs `git clone https://github.com/linard-creative/claude-usage-taskbar.git` (or `git pull` in an existing clone). Needs Xcode Command Line Tools (`xcode-select --install`) and rustup.
 
 **Watch for on the first Mac run:**
 
@@ -270,7 +270,7 @@ Before: the owner copies the whole project folder (without `target/`) to the Mac
 Run: `security find-generic-password -s "Claude Code-credentials" -w | python3 -c 'import json,sys; d=json.load(sys.stdin)["claudeAiOauth"]; print(sorted(d))'`
 Expected: a key list including `accessToken` and `expiresAt`. If the shape differs, update `parse_token` and its test.
 
-- [ ] **Step 2: `chmod +x scripts/test-app.sh && scripts/test-app.sh`**
+- [ ] **Step 2: `scripts/test-app.sh`** (git keeps it executable)
 
 Expected: builds, the app opens in the menu bar, no Dock icon. Fix compile errors in `os_macos.rs`/`usage.rs` only; never touch the Windows code paths here.
 
@@ -278,12 +278,13 @@ Expected: builds, the app opens in the menu bar, no Dock icon. Fix compile error
 
 - [ ] **Step 4: Owner's Mac checks** (the list in the spec, plus: click Deny on the first Keychain prompt → no new prompt within 10 minutes; Refresh → it asks again).
 
-- [ ] **Step 5:** The owner copies the folder back to Windows (without `target/`).
+- [ ] **Step 5:** Commit the Mac fixes and push them, when the owner asks.
 
 ---
 
 ### Task 6: Back on Windows
 
+- [ ] **Step 0: `git pull`** to get the Mac fixes.
 - [ ] **Step 1: Run the `check` skill.** Expected: clean, all pass.
 - [ ] **Step 2: `scripts\test-app.cmd`**, then the owner runs the Windows checks from M1–M4 (flyout, strip, notifications, Start with Windows, light/dark).
 - [ ] **Step 3:** Mark M5 `completed` in `docs/milestone.md`.
