@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel usage mock</title>
+<style>
+  /* Tokens mirror DESIGN.md. Dark is the primary theme. */
+  :root, :root[data-theme="dark"] {
+    --accent: #D87756;
+    --surface: #1F1B19;
+    --surface-raised: #2A2522;
+    --cell-off: #322C29;
+    --cell-stale: #6A625D;
+    --text: #F3EEEA;
+    --text-muted: #A69C95;
+    --border: #3B3430;
+    --page: #121010;
+  }
+  :root[data-theme="light"] {
+    --accent: #D87756;
+    --surface: #F6F4F3;
+    --surface-raised: #FFFFFF;
+    --cell-off: #E4DDD9;
+    --cell-stale: #B3AAA4;
+    --text: #1F1B19;
+    --text-muted: #6E655F;
+    --border: #DDD5D0;
+    --page: #CFC9C5;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 48px;
+    background: var(--page); color: var(--text);
+    font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+  .controls button {
+    font: inherit; font-size: 13px; padding: 6px 14px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--surface-raised); color: var(--text); cursor: pointer;
+  }
+  .controls button[aria-pressed="true"] { border-color: var(--accent); }
+  .controls button:focus-visible, .refresh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .stage { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; zoom: var(--zoom, 1.5); }
+  figure { margin: 0; }
+  figcaption { font-size: 11px; color: var(--text-muted); margin-top: 8px; max-width: 290px; }
+
+  /* Flyout */
+  .flyout {
+    width: 290px; padding: 20px; border-radius: 20px;
+    background: var(--surface); border: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgba(0,0,0,.35);
+  }
+  .limit + .limit { margin-top: 22px; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .label { font-size: 14px; font-weight: 600; }
+  .reset { font-size: 12px; color: var(--text-muted); }
+  .num { margin: 10px 0; }
+  .matrix { display: grid; gap: 1px; }
+  .matrix i { display: block; background: var(--cell-off); border-radius: 1px; }
+  .matrix i.on { background: var(--accent); }
+  .stale .matrix i.on { background: var(--cell-stale); }
+  .num i:not(.on) { opacity: .4; }
+  .stale .num i.on { background: var(--text-muted); }
+  .divider { height: 1px; background: var(--border); margin: 20px 0 14px; }
+  .foot { display: flex; justify-content: space-between; align-items: center; }
+  .updated { font-size: 12px; color: var(--text-muted); }
+  .warn { font-size: 12px; color: var(--text); margin-top: 14px; }
+  .refresh {
+    font: 14px "Segoe Fluent Icons", "Segoe MDL2 Assets"; width: 32px; height: 32px; padding: 0; border-radius: 12px;
+    background: var(--surface-raised); color: var(--text); border: 1px solid var(--border); cursor: pointer;
+  }
+  .refresh:hover { border-color: var(--accent); }
+
+  /* Strip */
+  .taskbar { background: var(--page); padding: 4px 8px; border-radius: 4px; display: inline-flex; }
+  .strip {
+    height: 40px; border-radius: 12px; padding: 0 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px; font-size: 12px;
+  }
+  .rows { display: grid; grid-template-columns: auto auto auto; column-gap: 8px; row-gap: 3px; align-items: center; }
+  .rows .pct { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; min-width: 28px; }
+  .age { color: var(--text-muted); font-size: 11px; }
+  .ring { position: relative; width: 32px; height: 32px; flex: none; }
+  .ring i { position: absolute; width: 3px; height: 3px; border-radius: 1px; background: var(--cell-off); }
+  .ring i.on { background: var(--accent); }
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ringlabel { line-height: 1.15; }
+  .ringlabel span { display: block; color: var(--text-muted); font-size: 11px; }
+  .stale .ring i.on { background: var(--cell-stale); }
+  .stale .pct, .stale .ring b { color: var(--text-muted); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sweep .matrix i.on { animation: lit .01s linear both; animation-delay: calc(var(--c) * 8ms); }
+    @keyframes lit { from { background: var(--cell-off); } }
+  }
+</style>
+</head>
+<body>
+<div class="controls" role="group" aria-label="Preview options">
+  <button data-theme-set="dark" aria-pressed="true">Dark</button>
+  <button data-theme-set="light" aria-pressed="false">Light</button>
+  <button data-zoom="1" aria-pressed="false">100%</button>
+  <button data-zoom="1.5" aria-pressed="true">150%</button>
+  <button data-zoom="2" aria-pressed="false">200%</button>
+  <button id="replay">Replay open sweep</button>
+</div>
+
+<div class="stage">
+  <figure>
+    <div class="flyout sweep" id="fly-live"></div>
+    <figcaption>Flyout, current data</figcaption>
+  </figure>
+  <figure>
+    <div class="flyout stale" id="fly-stale"></div>
+    <figcaption>Flyout after a failed update: lit cells go grey, the message says why</figcaption>
+  </figure>
+  <div>
+    <figure>
+      <div class="taskbar"><div class="strip" id="strip-a"></div></div>
+      <figcaption>Strip option A: pixel bars, two rows like the taskbar clock</figcaption>
+    </figure>
+    <figure style="margin-top:24px">
+      <div class="taskbar"><div class="strip" id="strip-b"></div></div>
+      <figcaption>Strip option B: pixel rings</figcaption>
+    </figure>
+    <figure style="margin-top:24px">
+      <div class="taskbar"><div class="strip stale" id="strip-a-stale"></div></div>
+      <figcaption>Strip A, stale</figcaption>
+    </figure>
+  </div>
+</div>
+
+<script>
+// 5x7 dot-matrix glyphs, rows top to bottom.
+const GLYPH = {
+  '0':['01110','10001','10011','10101','11001','10001','01110'],
+  '1':['00100','01100','00100','00100','00100','00100','01110'],
+  '2':['01110','10001','00001','00010','00100','01000','11111'],
+  '3':['11111','00010','00100','00010','00001','10001','01110'],
+  '4':['00010','00110','01010','10010','11111','00010','00010'],
+  '5':['11111','10000','11110','00001','00001','10001','01110'],
+  '6':['00110','01000','10000','11110','10001','10001','01110'],
+  '7':['11111','00001','00010','00100','01000','01000','01000'],
+  '8':['01110','10001','10001','01110','10001','10001','01110'],
+  '9':['01110','10001','10001','01111','00001','00010','01100'],
+  '%':['11001','11010','00010','00100','01000','01011','10011'],
+};
+
+function grid(cols, rows, cell, isOn) {
+  const m = document.createElement('div');
+  m.className = 'matrix';
+  m.style.gridTemplateColumns = `repeat(${cols}, ${cell}px)`;
+  m.style.gridAutoRows = `${cell}px`;
+  m.style.width = 'max-content';
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = document.createElement('i');
+    if (isOn(c, r)) { i.className = 'on'; i.style.setProperty('--c', c); }
+    m.appendChild(i);
+  }
+  return m;
+}
+
+// Text as glyphs with one blank column between them; off cells only inside glyph boxes.
+function numeral(text, cell) {
+  const cols = text.length * 6 - 1;
+  return grid(cols, 7, cell, (c, r) => {
+    const g = GLYPH[text[Math.floor(c / 6)]], x = c % 6;
+    return x < 5 && g[r][x] === '1';
+  });
+}
+
+// Fills column by column, bottom row first: 0.5% per cell at 50x4.
+function bar(percent, cols, rows, cell) {
+  const lit = Math.round(percent / 100 * cols * rows);
+  return grid(cols, rows, cell, (c, r) => c * rows + (rows - 1 - r) < lit);
+}
+
+function limit(label, reset, percent, numCell) {
+  const el = document.createElement('section');
+  el.className = 'limit';
+  el.innerHTML = `<div class="head"><span class="label">${label}</span><span class="reset">${reset}</span></div>`;
+  const n = numeral(Math.round(percent) + '%', numCell);
+  n.classList.add('num');
+  n.setAttribute('role', 'img');
+  n.setAttribute('aria-label', Math.round(percent) + ' percent');
+  el.append(n, bar(percent, 50, 4, 4));
+  return el;
+}
+
+function flyout(id, stale) {
+  const f = document.getElementById(id);
+  f.append(limit('Current session', 'Resets in 2h 12m', 94, 5), limit('Weekly', 'Resets Thu 17:00', 13, 3));
+  if (stale) f.insertAdjacentHTML('beforeend', `<div class="warn">Couldn't update. Last updated 12 min ago.</div>`);
+  f.insertAdjacentHTML('beforeend', `<div class="divider"></div><div class="foot"><span class="updated">${stale ? 'Updated 12 min ago' : 'Updated 1 min ago'}</span><button class="refresh" aria-label="Refresh">&#xE72C;</button></div>`);
+}
+
+function stripA(id, age) {
+  const s = document.getElementById(id);
+  const rows = document.createElement('div');
+  rows.className = 'rows';
+  for (const [l, p] of [['Session', 94], ['Week', 13]]) {
+    const lab = document.createElement('span'); lab.textContent = l;
+    const pct = document.createElement('span'); pct.className = 'pct'; pct.textContent = p + '%';
+    rows.append(lab, bar(p, 10, 2, 3), pct);
+  }
+  const a = document.createElement('span'); a.className = 'age'; a.textContent = age;
+  s.append(rows, a);
+}
+
+function ring(percent) {
+  const r = document.createElement('div');
+  r.className = 'ring';
+  const n = 24, lit = Math.round(percent / 100 * n);
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * 2 * Math.PI - Math.PI / 2;
+    const i = document.createElement('i');
+    i.style.left = (16 + 14 * Math.cos(a) - 1.5) + 'px';
+    i.style.top = (16 + 14 * Math.sin(a) - 1.5) + 'px';
+    if (k < lit) i.className = 'on';
+    r.appendChild(i);
+  }
+  r.insertAdjacentHTML('beforeend', `<b>${percent}</b>`);
+  return r;
+}
+
+function stripB(id) {
+  const s = document.getElementById(id);
+  for (const [l, p, sub] of [['Session', 94, 'in 2h 12m'], ['Week', 13, 'Thu 17:00']]) {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'display:flex;align-items:center;gap:8px';
+    const t = document.createElement('div'); t.className = 'ringlabel';
+    t.innerHTML = `${l}<span>${sub}</span>`;
+    wrap.append(ring(p), t);
+    s.append(wrap);
+  }
+  s.insertAdjacentHTML('beforeend', '<span class="age">2m ago</span>');
+}
+
+flyout('fly-live', false);
+flyout('fly-stale', true);
+stripA('strip-a', '2m ago');
+stripB('strip-b');
+stripA('strip-a-stale', '14m ago');
+
+document.querySelectorAll('[data-theme-set]').forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.themeSet;
+  document.querySelectorAll('[data-theme-set]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+document.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => {
+  document.querySelector('.stage').style.setProperty('--zoom', b.dataset.zoom);
+  document.querySelectorAll('[data-zoom]').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+document.getElementById('replay').onclick = () => {
+  const f = document.getElementById('fly-live');
+  f.classList.remove('sweep'); void f.offsetWidth; f.classList.add('sweep');
+};
+</script>
+</body>
+</html>

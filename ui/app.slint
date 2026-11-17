@@ -1,0 +1,490 @@
+import { Palette, ComboBox, SpinBox, Switch } from "std-widgets.slint";
+
+export component SettingsWindow inherits Window {
+    in-out property <int> animation-index; // 0 fade, 1 switch, 2 off
+    in-out property <int> hold-seconds;
+    in-out property <int> style-index; // 0 tooltip, 1 flyout, 2 strip
+    in-out property <bool> notify-near;
+    in-out property <int> warn-percent;
+    in-out property <bool> notify-reset;
+    in property <string> error;
+    in property <string> autostart-label;
+    in property <string> strip-label;
+    in-out property <bool> start-with-windows;
+    callback changed();
+    callback start-with-windows-toggled();
+
+    title: "Claude usage settings";
+    width: 360px;
+
+    VerticalLayout {
+        padding: 16px;
+        spacing: 12px;
+
+        GridLayout {
+            spacing: 8px;
+            Row {
+                Text {
+                    text: "Display";
+                    vertical-alignment: center;
+                }
+
+                ComboBox {
+                    model: ["Icon + tooltip", "Icon + panel", root.strip-label];
+                    current-index <=> root.style-index;
+                    selected => {
+                        root.changed();
+                    }
+                }
+            }
+
+            Row {
+                Text {
+                    text: "Animation";
+                    vertical-alignment: center;
+                }
+
+                ComboBox {
+                    model: ["Fade", "Switch", "Off"];
+                    current-index <=> root.animation-index;
+                    selected => {
+                        root.changed();
+                    }
+                }
+            }
+
+            Row {
+                Text {
+                    text: "Hold time (seconds)";
+                    vertical-alignment: center;
+                }
+
+                SpinBox {
+                    minimum: 1;
+                    maximum: 30;
+                    value <=> root.hold-seconds;
+                    edited => {
+                        root.changed();
+                    }
+                }
+            }
+
+            Row {
+                Text {
+                    text: "Notify near a limit";
+                    vertical-alignment: center;
+                }
+
+                Switch {
+                    checked <=> root.notify-near;
+                    toggled => {
+                        root.changed();
+                    }
+                }
+            }
+
+            Row {
+                Text {
+                    text: "Notify at (%)";
+                    vertical-alignment: center;
+                }
+
+                SpinBox {
+                    minimum: 50;
+                    maximum: 99;
+                    value <=> root.warn-percent;
+                    edited => {
+                        root.changed();
+                    }
+                }
+            }
+
+            Row {
+                Text {
+                    text: "Notify when a limit resets";
+                    vertical-alignment: center;
+                }
+
+                Switch {
+                    checked <=> root.notify-reset;
+                    toggled => {
+                        root.changed();
+                    }
+                }
+            }
+
+            Row {
+                Text {
+                    text: root.autostart-label;
+                    vertical-alignment: center;
+                }
+
+                Switch {
+                    checked <=> root.start-with-windows;
+                    toggled => {
+                        root.start-with-windows-toggled();
+                    }
+                }
+            }
+        }
+
+        if error != "": Text {
+            text: error;
+            wrap: word-wrap;
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Palette.border;
+        }
+
+        // Slint's royalty-free license wants AboutSlint here, or its badge on a public download
+        // page, once the app is shared with anyone; fine to leave out while it's personal use.
+        Text {
+            text: "Made by linardcreative";
+            font-size: 12px;
+            opacity: 0.7;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// Pixel matrix look: see DESIGN.md for the tokens and layout.
+global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> accent: #D87756;
+    out property <color> surface: dark ? #1F1B19 : #F6F4F3;
+    out property <color> raised: dark ? #2A2522 : #FFFFFF;
+    out property <color> cell-off: dark ? #322C29 : #E4DDD9;
+    out property <color> cell-stale: dark ? #6A625D : #B3AAA4;
+    out property <color> text: dark ? #F3EEEA : #1F1B19;
+    out property <color> muted: dark ? #A69C95 : #6E655F;
+    out property <color> border: dark ? #3B3430 : #DDD5D0;
+}
+
+// Fills column by column, bottom row first; each cell is 100 / (cols * rows) percent.
+component MatrixBar inherits Rectangle {
+    in property <string> label;
+    in property <int> percent;
+    in property <int> cols: 50;
+    in property <int> rows: 4;
+    in property <length> cell: 4px;
+    in property <bool> stale;
+    in property <bool> shown: true; // false -> true lights the cells left to right
+    in property <bool> sweep;
+    property <int> lit: Math.round(percent * cols * rows / 100);
+    width: cols * (cell + 1px) - 1px;
+    height: rows * (cell + 1px) - 1px;
+    accessible-role: progress-indicator;
+    accessible-label: label;
+    accessible-value: percent + "%";
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    for i in cols * rows: Rectangle {
+        property <int> cx: Math.mod(i, root.cols);
+        property <int> cy: Math.floor(i / root.cols);
+        property <bool> on: root.shown && cx * root.rows + (root.rows - 1 - cy) < root.lit;
+        x: cx * (root.cell + 1px);
+        y: cy * (root.cell + 1px);
+        width: root.cell;
+        height: root.cell;
+        border-radius: 1px;
+        background: !on ? Theme.cell-off : root.stale ? Theme.cell-stale : Theme.accent;
+        animate background {
+            delay: root.sweep && root.shown ? cx * 8ms : 0ms;
+            duration: 60ms;
+        }
+    }
+}
+
+// Dot-matrix digits; `cells` comes from display::numeral_cells (7 rows).
+component Numeral inherits Rectangle {
+    in property <[bool]> cells;
+    in property <length> cell;
+    in property <bool> stale;
+    property <int> cols: cells.length / 7;
+    width: cols * (cell + 1px) - 1px;
+    height: 7 * (cell + 1px) - 1px;
+    for on[i] in cells: Rectangle {
+        x: Math.mod(i, root.cols) * (root.cell + 1px);
+        y: Math.floor(i / root.cols) * (root.cell + 1px);
+        width: root.cell;
+        height: root.cell;
+        border-radius: 1px;
+        background: !on ? Theme.cell-off : root.stale ? Theme.muted : Theme.accent;
+        opacity: on ? 1 : 0.4;
+    }
+}
+
+component IconButton inherits Rectangle {
+    in property <string> icon; // a glyph from `font`
+    in property <string> font;
+    in property <string> label; // what screen readers say
+    callback clicked();
+    width: 32px;
+    height: 32px;
+    border-radius: 12px;
+    background: Theme.raised;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: touch.has-hover || focus.has-focus ? Theme.accent : Theme.border;
+    accessible-role: button;
+    accessible-label: label;
+    accessible-action-default => {
+        root.clicked();
+    }
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.icon;
+        font-family: root.font;
+        font-size: 14px;
+        color: Theme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    focus := FocusScope {
+        key-pressed(e) => {
+            if e.text == " " || e.text == Key.Return {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+component Limit inherits VerticalLayout {
+    in property <string> label;
+    in property <int> percent;
+    in property <[bool]> digits;
+    in property <length> digit-cell;
+    in property <string> reset;
+    in property <bool> stale;
+    in property <bool> shown;
+    in property <bool> sweep;
+    spacing: 10px;
+    HorizontalLayout {
+        Text {
+            text: label;
+            font-size: 14px;
+            font-weight: 600;
+            color: Theme.text;
+        }
+
+        Text {
+            text: reset;
+            font-size: 12px;
+            color: Theme.muted;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        Numeral {
+            cells: digits;
+            cell: digit-cell;
+            stale: stale;
+        }
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        MatrixBar {
+            label: label;
+            percent: percent;
+            stale: stale;
+            shown: shown;
+            sweep: sweep;
+        }
+    }
+}
+
+component StripRow inherits HorizontalLayout {
+    in property <string> label;
+    in property <int> percent;
+    in property <bool> stale;
+    spacing: 8px;
+    Text {
+        text: label;
+        font-size: 12px;
+        color: Theme.text;
+        vertical-alignment: center;
+        width: 46px;
+    }
+
+    VerticalLayout {
+        alignment: center;
+        MatrixBar {
+            label: label;
+            percent: percent;
+            cols: 10;
+            rows: 2;
+            cell: 3px;
+            stale: stale;
+        }
+    }
+
+    Text {
+        text: percent + "%";
+        font-size: 12px;
+        font-weight: 600;
+        color: stale ? Theme.muted : Theme.text;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        width: 30px;
+    }
+}
+
+export component Strip inherits Window {
+    in property <int> session-percent;
+    in property <int> weekly-percent;
+    in property <string> age;
+    in property <string> message; // replaces the numbers when not empty
+    in property <bool> stale;
+
+    title: "Claude usage strip"; // the app finds this window by its title
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    height: 40px;
+
+    Rectangle {
+        border-radius: 12px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 12px;
+
+            if message == "": VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                StripRow {
+                    label: "Session";
+                    percent: session-percent;
+                    stale: stale;
+                }
+
+                StripRow {
+                    label: "Week";
+                    percent: weekly-percent;
+                    stale: stale;
+                }
+            }
+
+            Text {
+                text: message != "" ? message : age;
+                font-size: message != "" ? 12px : 11px;
+                color: message != "" ? Theme.text : Theme.muted;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+export component Flyout inherits Window {
+    in property <int> session-percent;
+    in property <[bool]> session-digits;
+    in property <string> session-reset;
+    in property <int> weekly-percent;
+    in property <[bool]> weekly-digits;
+    in property <string> weekly-reset;
+    in property <string> updated;
+    in property <string> message;
+    in property <bool> stale;
+    in property <bool> shown; // set true after opening to light the bars
+    in property <bool> sweep; // false when Windows animations are off
+    in property <string> refresh-glyph;
+    in property <string> glyph-font;
+    callback refresh();
+
+    title: "Claude usage";
+    no-frame: true;
+    always-on-top: true;
+    background: transparent;
+    width: 290px;
+
+    Rectangle {
+        border-radius: 20px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        VerticalLayout {
+            padding: 20px;
+            spacing: 14px;
+
+            // No "updated" time means no data: never show numbers without it.
+            if updated != "": VerticalLayout {
+                spacing: 22px;
+                Limit {
+                    label: "Current session";
+                    percent: session-percent;
+                    digits: session-digits;
+                    digit-cell: 5px;
+                    reset: session-reset;
+                    stale: stale;
+                    shown: shown;
+                    sweep: sweep;
+                }
+
+                Limit {
+                    label: "Weekly";
+                    percent: weekly-percent;
+                    digits: weekly-digits;
+                    digit-cell: 3px;
+                    reset: weekly-reset;
+                    stale: stale;
+                    shown: shown;
+                    sweep: sweep;
+                }
+            }
+
+            if message != "": Text {
+                text: message;
+                font-size: 14px;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+
+            VerticalLayout {
+                padding-top: 6px; // 20px above the divider with the spacing
+                Rectangle {
+                    height: 1px;
+                    background: Theme.border;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: updated;
+                    font-size: 12px;
+                    color: Theme.muted;
+                    vertical-alignment: center;
+                }
+
+                IconButton {
+                    icon: root.refresh-glyph;
+                    font: root.glyph-font;
+                    label: "Refresh";
+                    clicked => {
+                        root.refresh();
+                    }
+                }
+            }
+        }
+    }
+}
