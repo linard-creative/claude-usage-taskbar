@@ -95,6 +95,34 @@
     .sweep .matrix i.on { animation: lit .01s linear both; animation-delay: calc(var(--c) * 8ms); }
     @keyframes lit { from { background: var(--cell-off); } }
   }
+
+  /* Settings (M6). Native title bar stays; contents use the flyout tokens. */
+  .settings { width: 380px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+  .titlebar { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 12px; }
+  .titlebar .dot { width: 12px; height: 12px; border-radius: 3px; background: var(--accent); }
+  .sbody { padding: 8px 20px 16px; }
+  .group + .group { margin-top: 24px; }
+  .group > .label { display: block; margin-bottom: 10px; }
+  .row { display: flex; justify-content: space-between; align-items: center; min-height: 32px; gap: 12px; }
+  .row + .row, .seg-wide + .row, .thresh + .row { margin-top: 8px; }
+  .hint { display: block; font-size: 12px; color: var(--text-muted); }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--surface-raised); border: 1px solid var(--border); }
+  .seg button { font: inherit; font-size: 13px; height: 26px; padding: 0 12px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--text-muted); cursor: pointer; }
+  .seg button[aria-checked="true"] { background: var(--cell-off); color: var(--text); }
+  .seg button:hover { border-color: var(--accent); }
+  .seg-wide { display: flex; } .seg-wide button { flex: 1; padding: 0 6px; }
+  .led { width: 40px; height: 22px; padding: 0; border-radius: 11px; background: var(--surface-raised); border: 1px solid var(--border); cursor: pointer; position: relative; flex: none; }
+  .led:hover { border-color: var(--accent); }
+  .led i { position: absolute; top: 5px; left: 5px; width: 4px; height: 4px; border-radius: 1px; background: var(--cell-stale); box-shadow: 5px 0 var(--cell-stale), 0 5px var(--cell-stale), 5px 5px var(--cell-stale); transition: left .12s; }
+  .led[aria-checked="true"] i { left: 24px; background: var(--accent); box-shadow: 5px 0 var(--accent), 0 5px var(--accent), 5px 5px var(--accent); }
+  .stepper { display: inline-flex; align-items: center; gap: 4px; }
+  .stepper output { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+  .thresh { margin-top: 10px; cursor: pointer; width: max-content; }
+  .thresh:focus-visible, .led:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .thresh.off .matrix i.on { background: var(--cell-stale); }
+  .pctval { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sfoot { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .credit { font-size: 12px; color: var(--text-muted); margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -108,6 +136,35 @@
 </div>
 
 <div class="stage">
+  <figure>
+    <div class="settings" id="settings">
+      <div class="titlebar"><span class="dot"></span>Claude usage settings</div>
+      <div class="sbody">
+        <section class="group">
+          <span class="label">Display</span>
+          <div class="seg seg-wide" role="radiogroup" aria-label="Display"><button role="radio" aria-checked="false">Icon + tooltip</button><button role="radio" aria-checked="false">Icon + panel</button><button role="radio" aria-checked="true">Strip on taskbar</button></div>
+          <div class="row"><span>Show update and reset time<span class="hint">Taskbar strip only</span></span><button class="led" role="switch" aria-checked="true" aria-label="Show update and reset time"><i></i></button></div>
+        </section>
+        <section class="group">
+          <span class="label">Tray icon</span>
+          <div class="row"><span>Animation</span><div class="seg" role="radiogroup" aria-label="Animation"><button role="radio" aria-checked="true">Fade</button><button role="radio" aria-checked="false">Switch</button><button role="radio" aria-checked="false">Off</button></div></div>
+          <div class="row"><span>Hold time</span><span class="stepper"><button class="refresh" aria-label="Shorter">&#xE738;</button><output id="hold">3 s</output><button class="refresh" aria-label="Longer">&#xE710;</button></span></div>
+        </section>
+        <section class="group">
+          <span class="label">Notifications</span>
+          <div class="row"><span>Near a limit</span><button class="led" role="switch" aria-checked="true" aria-label="Notify near a limit" id="near"><i></i></button></div>
+          <div class="row"><span>Notify at</span><span class="pctval" id="warnval">80%</span></div>
+          <div class="thresh" id="thresh" tabindex="0" role="slider" aria-label="Notify at" aria-valuemin="50" aria-valuemax="99" aria-valuenow="80"></div>
+          <div class="row"><span>When a limit resets</span><button class="led" role="switch" aria-checked="true" aria-label="Notify when a limit resets"><i></i></button></div>
+        </section>
+        <div class="sfoot">
+          <div class="row"><span>Start with Windows</span><button class="led" role="switch" aria-checked="true" aria-label="Start with Windows"><i></i></button></div>
+          <div class="credit">Made by linardcreative</div>
+        </div>
+      </div>
+    </div>
+    <figcaption>Settings (M6): flyout colors, LED switches, and "Notify at" drawn with the same 4px cells as the usage bars (68×4, full width). Click, drag, or use the arrow keys on it.</figcaption>
+  </figure>
   <figure>
     <div class="flyout sweep" id="fly-live"></div>
     <figcaption>Flyout, current data</figcaption>
@@ -252,6 +309,38 @@ document.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => {
   document.querySelector('.stage').style.setProperty('--zoom', b.dataset.zoom);
   document.querySelectorAll('[data-zoom]').forEach(x => x.setAttribute('aria-pressed', x === b));
 });
+// Settings mock interactions.
+let warn = 80, hold = 3;
+const th = document.getElementById('thresh');
+function drawThresh() {
+  th.replaceChildren(bar(warn, 68, 4, 4)); // 68 columns fill the 339px content width
+  th.setAttribute('aria-valuenow', warn);
+  document.getElementById('warnval').textContent = warn + '%';
+}
+function setWarnFromX(e) {
+  const r = th.getBoundingClientRect();
+  warn = Math.min(99, Math.max(50, Math.round((e.clientX - r.left) / r.width * 100)));
+  drawThresh();
+}
+th.onpointerdown = e => { th.setPointerCapture(e.pointerId); setWarnFromX(e); };
+th.onpointermove = e => { if (th.hasPointerCapture(e.pointerId)) setWarnFromX(e); };
+th.onkeydown = e => {
+  const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+  if (d) { warn = Math.min(99, Math.max(50, warn + d)); drawThresh(); e.preventDefault(); }
+};
+document.querySelectorAll('.led').forEach(b => b.onclick = () => {
+  b.setAttribute('aria-checked', b.getAttribute('aria-checked') !== 'true');
+  if (b.id === 'near') th.classList.toggle('off', b.getAttribute('aria-checked') !== 'true');
+});
+document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.onclick = () => {
+  g.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b));
+}));
+document.querySelectorAll('.stepper button').forEach((b, k) => b.onclick = () => {
+  hold = Math.min(30, Math.max(1, hold + (k ? 1 : -1)));
+  document.getElementById('hold').textContent = hold + ' s';
+});
+drawThresh();
+
 document.getElementById('replay').onclick = () => {
   const f = document.getElementById('fly-live');
   f.classList.remove('sweep'); void f.offsetWidth; f.classList.add('sweep');

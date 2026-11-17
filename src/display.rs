@@ -92,6 +92,20 @@ pub fn strip_age(at: DateTime<Utc>, now: DateTime<Utc>) -> String {
     }
 }
 
+/// Time left until the session resets, two lines for the strip: "resets\n2h 13m"; empty when unknown or passed.
+#[cfg(any(windows, test))]
+pub fn strip_reset<Tz: TimeZone>(at: Option<DateTime<Utc>>, now: DateTime<Utc>, tz: &Tz) -> String
+where
+    Tz::Offset: Display,
+{
+    if at.is_some_and(|at| at > now) {
+        let t = reset_text(at, now, tz);
+        format!("resets\n{}", t.trim_start_matches("in "))
+    } else {
+        String::new()
+    }
+}
+
 /// macOS menu bar text: both numbers, plus the age once the data is stale.
 #[cfg(any(target_os = "macos", test))]
 pub fn menu_bar_text(u: &Usage, stale_since: Option<DateTime<Utc>>, now: DateTime<Utc>) -> String {
@@ -294,6 +308,16 @@ mod tests {
     fn strip_age_minutes() {
         assert_eq!(strip_age(now(), now()), "just now");
         assert_eq!(strip_age(now() - Duration::minutes(7), now()), "7m ago");
+    }
+
+    #[test]
+    fn strip_reset_time_left() {
+        let in_2h = now() + Duration::minutes(133);
+        assert_eq!(strip_reset(Some(in_2h), now(), &Utc), "resets\n2h 13m");
+        let in_22m = now() + Duration::minutes(22);
+        assert_eq!(strip_reset(Some(in_22m), now(), &Utc), "resets\n22m");
+        assert_eq!(strip_reset(Some(now()), now(), &Utc), "");
+        assert_eq!(strip_reset(None, now(), &Utc), "");
     }
     #[test]
     fn menu_bar_text_fresh_and_stale() {

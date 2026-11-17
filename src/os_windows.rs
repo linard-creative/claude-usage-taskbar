@@ -140,7 +140,14 @@ pub fn update_strip(s: &State) {
                 .set_session_percent(display::icon_percent(u.session.percent).into());
             s.strip
                 .set_weekly_percent(display::icon_percent(u.weekly.percent).into());
-            s.strip.set_age(display::strip_age(*at, Utc::now()).into());
+            let age = display::strip_age(*at, Utc::now()).replace(' ', "\n"); // "2m\nago"
+            s.strip.set_age(age.into());
+            let reset = display::strip_reset(u.session.resets_at, Utc::now(), &chrono::Local);
+            s.strip.set_reset(reset.into());
+            // Old numbers always show their age, even with the times turned off.
+            s.strip
+                .set_show_times(s.settings.strip_times || s.error.is_some());
+            s.strip.set_motion(animations_on());
             ""
         }
         (None, None) => "Loading…",

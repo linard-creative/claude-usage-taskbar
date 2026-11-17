@@ -1,153 +1,4 @@
-import { Palette, ComboBox, SpinBox, Switch } from "std-widgets.slint";
-
-export component SettingsWindow inherits Window {
-    in-out property <int> animation-index; // 0 fade, 1 switch, 2 off
-    in-out property <int> hold-seconds;
-    in-out property <int> style-index; // 0 tooltip, 1 flyout, 2 strip
-    in-out property <bool> notify-near;
-    in-out property <int> warn-percent;
-    in-out property <bool> notify-reset;
-    in property <string> error;
-    in property <string> autostart-label;
-    in property <string> strip-label;
-    in-out property <bool> start-with-windows;
-    callback changed();
-    callback start-with-windows-toggled();
-
-    title: "Claude usage settings";
-    width: 360px;
-
-    VerticalLayout {
-        padding: 16px;
-        spacing: 12px;
-
-        GridLayout {
-            spacing: 8px;
-            Row {
-                Text {
-                    text: "Display";
-                    vertical-alignment: center;
-                }
-
-                ComboBox {
-                    model: ["Icon + tooltip", "Icon + panel", root.strip-label];
-                    current-index <=> root.style-index;
-                    selected => {
-                        root.changed();
-                    }
-                }
-            }
-
-            Row {
-                Text {
-                    text: "Animation";
-                    vertical-alignment: center;
-                }
-
-                ComboBox {
-                    model: ["Fade", "Switch", "Off"];
-                    current-index <=> root.animation-index;
-                    selected => {
-                        root.changed();
-                    }
-                }
-            }
-
-            Row {
-                Text {
-                    text: "Hold time (seconds)";
-                    vertical-alignment: center;
-                }
-
-                SpinBox {
-                    minimum: 1;
-                    maximum: 30;
-                    value <=> root.hold-seconds;
-                    edited => {
-                        root.changed();
-                    }
-                }
-            }
-
-            Row {
-                Text {
-                    text: "Notify near a limit";
-                    vertical-alignment: center;
-                }
-
-                Switch {
-                    checked <=> root.notify-near;
-                    toggled => {
-                        root.changed();
-                    }
-                }
-            }
-
-            Row {
-                Text {
-                    text: "Notify at (%)";
-                    vertical-alignment: center;
-                }
-
-                SpinBox {
-                    minimum: 50;
-                    maximum: 99;
-                    value <=> root.warn-percent;
-                    edited => {
-                        root.changed();
-                    }
-                }
-            }
-
-            Row {
-                Text {
-                    text: "Notify when a limit resets";
-                    vertical-alignment: center;
-                }
-
-                Switch {
-                    checked <=> root.notify-reset;
-                    toggled => {
-                        root.changed();
-                    }
-                }
-            }
-
-            Row {
-                Text {
-                    text: root.autostart-label;
-                    vertical-alignment: center;
-                }
-
-                Switch {
-                    checked <=> root.start-with-windows;
-                    toggled => {
-                        root.start-with-windows-toggled();
-                    }
-                }
-            }
-        }
-
-        if error != "": Text {
-            text: error;
-            wrap: word-wrap;
-        }
-
-        Rectangle {
-            height: 1px;
-            background: Palette.border;
-        }
-
-        // Slint's royalty-free license wants AboutSlint here, or its badge on a public download
-        // page, once the app is shared with anyone; fine to leave out while it's personal use.
-        Text {
-            text: "Made by linardcreative";
-            font-size: 12px;
-            opacity: 0.7;
-            horizontal-alignment: center;
-        }
-    }
-}
+import { Palette } from "std-widgets.slint";
 
 // Pixel matrix look: see DESIGN.md for the tokens and layout.
 global Theme {
@@ -250,6 +101,7 @@ component IconButton inherits Rectangle {
     }
 
     focus := FocusScope {
+        focus-on-click: false; // else the first click only takes focus and the TouchArea never sees it
         key-pressed(e) => {
             if e.text == " " || e.text == Key.Return {
                 root.clicked();
@@ -350,6 +202,10 @@ export component Strip inherits Window {
     in property <string> age;
     in property <string> message; // replaces the numbers when not empty
     in property <bool> stale;
+    in property <string> reset; // "resets\n2h 13m"; takes turns with the age when not empty
+    in property <bool> motion: true; // false: swap the text without fading
+    in property <bool> show-times: true; // false: no age or reset text, numbers only
+    property <bool> show-reset;
 
     title: "Claude usage strip"; // the app finds this window by its title
     no-frame: true;
@@ -384,12 +240,47 @@ export component Strip inherits Window {
                 }
             }
 
-            Text {
-                text: message != "" ? message : age;
-                font-size: message != "" ? 12px : 11px;
-                color: message != "" ? Theme.text : Theme.muted;
+            if message != "": Text {
+                text: message;
+                font-size: 12px;
+                color: Theme.text;
                 vertical-alignment: center;
             }
+            // Age and reset time share one spot and cross-fade; fixed width so the strip never jumps.
+            if message == "" && show-times: Rectangle {
+                width: 40px; // fits "resets" over "4h 59m"
+                Text {
+                    text: age;
+                    font-size: 11px;
+                    color: Theme.muted;
+                    width: 100%;
+                    height: 100%;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    opacity: show-reset && reset != "" ? 0 : 1;
+                    animate opacity { duration: motion ? 400ms : 0ms; }
+                }
+
+                Text {
+                    text: reset;
+                    font-size: 11px;
+                    color: Theme.muted;
+                    width: 100%;
+                    height: 100%;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    opacity: show-reset && reset != "" ? 1 : 0;
+                    animate opacity { duration: motion ? 400ms : 0ms; }
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: 4s;
+        running: message == "" && show-times && reset != "";
+        triggered => {
+            show-reset = !show-reset;
         }
     }
 }
@@ -484,6 +375,431 @@ export component Flyout inherits Window {
                         root.refresh();
                     }
                 }
+            }
+        }
+    }
+}
+
+// Settings window (DESIGN.md "Settings"): flyout colors, native title bar.
+
+component Heading inherits Text {
+    font-size: 14px;
+    font-weight: 600;
+    color: Theme.text;
+}
+
+component Body inherits Text {
+    font-size: 14px;
+    color: Theme.text;
+    vertical-alignment: center;
+}
+
+// On/off switch: a 2x2 block of cells that slides right and lights up when on.
+component Led inherits Rectangle {
+    in property <string> label;
+    in-out property <bool> checked;
+    callback toggled();
+    function flip() {
+        checked = !checked;
+        toggled();
+    }
+    width: 40px;
+    height: 22px;
+    border-radius: 11px;
+    background: Theme.raised;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: touch.has-hover || focus.has-focus ? Theme.accent : Theme.border;
+    accessible-role: switch;
+    accessible-label: label;
+    accessible-checkable: true;
+    accessible-checked: checked;
+    accessible-action-default => {
+        flip();
+    }
+    Rectangle {
+        x: root.checked ? 25px : 6px;
+        y: 6px;
+        width: 9px;
+        height: 9px;
+        animate x { duration: 120ms; }
+        for i in 4: Rectangle {
+            x: Math.mod(i, 2) * 5px;
+            y: Math.floor(i / 2) * 5px;
+            width: 4px;
+            height: 4px;
+            border-radius: 1px;
+            background: root.checked ? Theme.accent : Theme.cell-stale;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.flip();
+        }
+    }
+
+    focus := FocusScope {
+        focus-on-click: false; // else the first click only takes focus and the TouchArea never sees it
+        key-pressed(e) => {
+            if e.text == " " || e.text == Key.Return {
+                root.flip();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+component SwitchRow inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> hint;
+    in-out property <bool> checked;
+    callback toggled();
+    spacing: 12px;
+    min-height: 32px;
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Body {
+            text: root.text;
+        }
+
+        if root.hint != "": Text {
+            text: root.hint;
+            font-size: 12px;
+            color: Theme.muted;
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+        Led {
+            label: root.text;
+            checked <=> root.checked;
+            toggled => {
+                root.toggled();
+            }
+        }
+    }
+}
+
+// Pick one of a few options, all visible at once.
+component Segmented inherits Rectangle {
+    in property <string> label;
+    in property <[string]> options;
+    in property <bool> stretch; // true: segments share the full width
+    in-out property <int> index;
+    callback selected();
+    height: 34px;
+    border-radius: 12px;
+    background: Theme.raised;
+    border-width: 1px;
+    border-color: Theme.border;
+    HorizontalLayout {
+        padding: 3px;
+        spacing: 2px;
+        for option[i] in root.options: Rectangle {
+            horizontal-stretch: root.stretch ? 1 : 0;
+            border-radius: 10px;
+            background: i == root.index ? Theme.cell-off : transparent;
+            border-width: focus.has-focus ? 2px : 1px;
+            border-color: touch.has-hover || focus.has-focus ? Theme.accent : transparent;
+            accessible-role: button;
+            accessible-label: root.label + ": " + option;
+            accessible-checkable: true;
+            accessible-checked: i == root.index;
+            accessible-action-default => {
+                root.index = i;
+                root.selected();
+            }
+            HorizontalLayout {
+                padding-left: root.stretch ? 6px : 12px;
+                padding-right: root.stretch ? 6px : 12px;
+                Text {
+                    text: option;
+                    font-size: 13px;
+                    color: i == root.index ? Theme.text : Theme.muted;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            touch := TouchArea {
+                clicked => {
+                    root.index = i;
+                    root.selected();
+                }
+            }
+
+            focus := FocusScope {
+                focus-on-click: false; // else the first click only takes focus and the TouchArea never sees it
+                key-pressed(e) => {
+                    if e.text == " " || e.text == Key.Return {
+                        root.index = i;
+                        root.selected();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+        }
+    }
+}
+
+// "Notify at": the threshold drawn as lit cells; click, drag, or arrow keys; kept within 50-99.
+component Threshold inherits Rectangle {
+    in property <bool> enabled;
+    in-out property <int> value;
+    callback edited();
+    function set(v: int) {
+        if Math.clamp(v, 50, 99) != value {
+            value = Math.clamp(v, 50, 99);
+            edited();
+        }
+    }
+    function at(x: length) {
+        set(Math.round(x / self.width * 100));
+    }
+    width: bar.width; // a plain Rectangle doesn't take its child's size; without this it's 0x0
+    height: bar.height;
+    accessible-role: slider;
+    accessible-label: "Notify at";
+    accessible-value: value + "%";
+    accessible-value-minimum: 50;
+    accessible-value-maximum: 99;
+    accessible-value-step: 1;
+    accessible-action-increment => {
+        set(value + 1);
+    }
+    accessible-action-decrement => {
+        set(value - 1);
+    }
+    bar := MatrixBar {
+        label: "Notify at";
+        percent: root.value;
+        cols: 68; // fills the 339px content width
+        stale: !root.enabled; // grey while "Near a limit" is off
+    }
+
+    TouchArea {
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down {
+                root.at(self.mouse-x);
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.at(self.mouse-x);
+            }
+        }
+    }
+
+    focus := FocusScope {
+        focus-on-click: false; // else the first click only takes focus and the TouchArea never sees it
+        key-pressed(e) => {
+            if e.text == Key.LeftArrow || e.text == Key.DownArrow {
+                root.set(root.value - 1);
+                return accept;
+            }
+            if e.text == Key.RightArrow || e.text == Key.UpArrow {
+                root.set(root.value + 1);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    // Focus ring just outside the cells.
+    if focus.has-focus: Rectangle {
+        x: -4px;
+        y: -4px;
+        width: root.width + 8px;
+        height: root.height + 8px;
+        border-radius: 10px;
+        border-width: 2px;
+        border-color: Theme.accent;
+    }
+}
+
+export component SettingsWindow inherits Window {
+    in-out property <int> animation-index; // 0 fade, 1 switch, 2 off
+    in-out property <int> hold-seconds;
+    in-out property <int> style-index; // 0 tooltip, 1 flyout, 2 strip
+    in-out property <bool> notify-near;
+    in-out property <int> warn-percent;
+    in-out property <bool> notify-reset;
+    in-out property <bool> strip-times;
+    in property <string> error;
+    in property <string> autostart-label;
+    in property <string> strip-label;
+    in-out property <bool> start-with-windows;
+    callback changed();
+    callback start-with-windows-toggled();
+
+    title: "Claude usage settings";
+    width: 380px;
+    background: Theme.surface;
+
+    VerticalLayout {
+        padding: 20px;
+        padding-top: 16px;
+        spacing: 24px;
+
+        VerticalLayout {
+            spacing: 8px;
+            Heading {
+                text: "Display";
+            }
+
+            Segmented {
+                label: "Display";
+                options: ["Icon + tooltip", "Icon + panel", root.strip-label];
+                stretch: true;
+                index <=> root.style-index;
+                selected => {
+                    root.changed();
+                }
+            }
+
+            SwitchRow {
+                text: "Show update and reset time";
+                hint: "Taskbar strip only";
+                checked <=> root.strip-times;
+                toggled => {
+                    root.changed();
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: 8px;
+            Heading {
+                text: "Tray icon";
+            }
+
+            HorizontalLayout {
+                Body {
+                    text: "Animation";
+                    horizontal-stretch: 1;
+                }
+
+                Segmented {
+                    label: "Animation";
+                    options: ["Fade", "Switch", "Off"];
+                    index <=> root.animation-index;
+                    selected => {
+                        root.changed();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 4px;
+                Body {
+                    text: "Hold time";
+                    horizontal-stretch: 1;
+                }
+
+                IconButton {
+                    icon: "−";
+                    label: "Shorter hold time";
+                    clicked => {
+                        root.hold-seconds = Math.max(1, root.hold-seconds - 1);
+                        root.changed();
+                    }
+                }
+
+                Body {
+                    text: root.hold-seconds + " s";
+                    min-width: 44px;
+                    horizontal-alignment: center;
+                    accessible-label: "Hold time " + root.hold-seconds + " seconds";
+                }
+
+                IconButton {
+                    icon: "+";
+                    label: "Longer hold time";
+                    clicked => {
+                        root.hold-seconds = Math.min(30, root.hold-seconds + 1);
+                        root.changed();
+                    }
+                }
+            }
+        }
+
+        VerticalLayout {
+            spacing: 8px;
+            Heading {
+                text: "Notifications";
+            }
+
+            SwitchRow {
+                text: "Near a limit";
+                checked <=> root.notify-near;
+                toggled => {
+                    root.changed();
+                }
+            }
+
+            HorizontalLayout {
+                padding-top: 4px;
+                Body {
+                    text: "Notify at";
+                    horizontal-stretch: 1;
+                }
+
+                Body {
+                    text: root.warn-percent + "%";
+                    font-weight: 600;
+                }
+            }
+
+            HorizontalLayout {
+                padding-bottom: 4px;
+                Threshold {
+                    enabled: root.notify-near;
+                    value <=> root.warn-percent;
+                    edited => {
+                        root.changed();
+                    }
+                }
+            }
+
+            SwitchRow {
+                text: "When a limit resets";
+                checked <=> root.notify-reset;
+                toggled => {
+                    root.changed();
+                }
+            }
+        }
+
+        if root.error != "": Body {
+            text: root.error;
+            wrap: word-wrap;
+        }
+
+        VerticalLayout {
+            spacing: 10px;
+            Rectangle {
+                height: 1px;
+                background: Theme.border;
+            }
+
+            SwitchRow {
+                text: root.autostart-label;
+                checked <=> root.start-with-windows;
+                toggled => {
+                    root.start-with-windows-toggled();
+                }
+            }
+
+            // Slint's royalty-free license wants AboutSlint here, or its badge on a public download
+            // page, once the app is shared with anyone; fine to leave out while it's personal use.
+            Text {
+                text: "Made by linardcreative";
+                font-size: 12px;
+                color: Theme.muted;
             }
         }
     }

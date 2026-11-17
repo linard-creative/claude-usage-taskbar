@@ -27,6 +27,8 @@ pub struct Settings {
     pub notify_near: bool,
     pub warn_percent: u32,
     pub notify_reset: bool,
+    /// Taskbar strip only: show the age and the time until reset (the age always shows when stale).
+    pub strip_times: bool,
 }
 
 impl Default for Settings {
@@ -38,6 +40,7 @@ impl Default for Settings {
             notify_near: true,
             warn_percent: 80,
             notify_reset: true,
+            strip_times: true,
         }
     }
 }
@@ -84,6 +87,7 @@ mod tests {
                 notify_near: true,
                 warn_percent: 80,
                 notify_reset: true,
+                strip_times: true,
             }
         );
     }
@@ -120,6 +124,7 @@ mod tests {
             notify_near: false,
             warn_percent: 65,
             notify_reset: false,
+            strip_times: false,
         };
         assert_eq!(parse_settings(&toml::to_string(&s).unwrap()), s);
     }

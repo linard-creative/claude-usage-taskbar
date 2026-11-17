@@ -156,3 +156,19 @@ Design: [specs/2026-11-17-macos-support-design.md](superpowers/specs/2026-11-17-
 
 ### Your checks (owner) on Windows — `completed`
 - [x] M1–M4 checks still pass — `completed`
+
+## M6 — Settings window redesign — `completed`
+
+Design: [DESIGN.md](../DESIGN.md) "Settings" · Mock: [design-mock.html](design-mock.html)
+
+- [x] Owner approves the mock — `completed`
+- [x] Settings window in the pixel matrix look: groups, pick-one buttons, LED switches, −/+ hold time, "Notify at" cell bar — `completed`
+- [x] Format, lint, tests clean (38/38) — `completed`
+- [x] Fix: controls needed two clicks (the focus layer ate the first); "Notify at" bar had no click area — `completed`
+
+### Your checks (owner) — `completed`
+- [x] Settings looks like the mock in light and dark mode — `completed`
+- [x] Every control still changes the app at once and survives a restart — `completed`
+- [x] "Notify at": click, drag and arrow keys move it between 50% and 99%; it goes grey when "Near a limit" is off — `completed`
+- [x] Tab moves through every control, with an orange focus ring — `completed`
+- [x] On the Mac: same checks (labels say "Text in menu bar" and "Start at login") — `completed`

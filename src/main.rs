@@ -240,6 +240,7 @@ fn settings_changed(state: &Rc<RefCell<State>>, tray: &TrayIcon) {
         notify_near: w.get_notify_near(),
         warn_percent: w.get_warn_percent().clamp(50, 99) as u32,
         notify_reset: w.get_notify_reset(),
+        strip_times: w.get_strip_times(),
     };
     // A failed save keeps the new settings for this run and says so under the controls.
     let error = match settings::save(&new) {
@@ -365,6 +366,7 @@ fn main() {
     settings_window.set_notify_near(settings.notify_near);
     settings_window.set_warn_percent(settings.warn_percent as i32);
     settings_window.set_notify_reset(settings.notify_reset);
+    settings_window.set_strip_times(settings.strip_times);
     settings_window.on_changed(|| on_main(settings_changed));
     settings_window.set_start_with_windows(auto.is_enabled().unwrap_or(false));
     let sw = settings_window.as_weak();

@@ -4,8 +4,8 @@ The look for the flyout (style B) and the strip (style C). Usage is drawn as
 small square cells on a grid, like an LED dot-matrix panel: lit cells are
 used, dim cells are what's left. Mock to view in a browser: [docs/design-mock.html](docs/design-mock.html).
 
-Status: M4, built 2026-11-17; owner checks pending. The tray icon and settings window
-keep their current look.
+Status: M4, built 2026-11-17. Settings window: M6, built and checked 2026-11-17.
+The tray icon keeps its current look.
 
 ## Principles
 
@@ -122,6 +122,43 @@ Matches the flyout bars, so the two styles feel like one app. Pixel rings
 (option B in the mock) were considered and not chosen: the number inside
 was too small.
 
+### Settings (M6, owner's pick 2026-11-17)
+
+Native title bar (Windows draws it dark on its own); 380px wide, `surface`
+background, padding 20px (16px top). Same tokens as the flyout, no inner cards.
+
+```
+Display                                    14px semibold heading
+[ Icon + tooltip | Icon + panel | Strip on taskbar ]   full width
+Show update and reset time            (▪▪)
+Taskbar strip only                         12px muted hint
+                                           24px between groups
+Tray icon
+Animation              [ Fade | Switch | Off ]
+Hold time                   (−)  3 s  (+)
+
+Notifications
+Near a limit                          (▪▪)
+Notify at                              80%
+▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯
+When a limit resets                   (▪▪)
+──────────────────────────────────────
+Start with Windows                    (▪▪)
+Made by linardcreative                     12px muted
+```
+
+- **Pick-one buttons** replace dropdowns: `surface-raised` track, 12px radius,
+  1px `border`; chosen segment `cell-off` fill (10px radius) and `text`, others
+  `text-muted`; hover/focus border in accent.
+- **LED switch**: 40 × 22px pill (11px radius), `surface-raised`, 1px `border`.
+  The knob is a 2×2 block of 4px cells: `cell-stale` on the left when off,
+  accent on the right when on (it's a lit cell, so accent is allowed).
+- **Hold time**: −/+ are the 32px Refresh-style buttons; 1–30 s.
+- **Notify at**: the one bold piece. A 68 × 4 bar of 4px cells (fills the
+  339px content width), lit up to the threshold. Click, drag, or arrow keys
+  set it; kept within 50–99. Lit cells are `cell-stale` while "Near a limit"
+  is off. Screen readers get a slider.
+
 ## macOS
 
 - **Text in menu bar** replaces the strip (style C). No strip window; the
@@ -146,8 +183,15 @@ was too small.
 
 One moment only: when the flyout opens, lit bar cells switch on column by column,
 left to right, 8ms per column (about 0.4s for a full bar). Off cells and text
-appear at once. Skip it when Windows "Animation effects" is off. Nothing else
-animates.
+appear at once. Skip it when Windows "Animation effects" is off.
+
+Strip text (owner's pick, 2026-11-17): the age (`2m` over `ago`) and the
+session time left (`resets` over `2h 13m`), two lines each, take turns every
+4s with a 400ms cross-fade, in a fixed 40px slot so the strip doesn't change width. No fade when "Animation
+effects" is off; age only when the reset time is unknown or passed. The
+"Show update and reset time" setting (taskbar strip only) hides both and the
+strip shows just the bars, except that stale numbers still show their age. Nothing
+else animates.
 
 ## Building it in Slint (notes for M4)
 
