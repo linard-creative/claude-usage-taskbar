@@ -175,6 +175,8 @@ pub fn fetch_usage() -> Result<Usage, UsageError> {
         .map_err(|e| match e {
             ureq::Error::StatusCode(401) => UsageError::LoginExpired,
             ureq::Error::StatusCode(429) => UsageError::RateLimited,
+            // Unofficial endpoint: moved (404/410) or request no longer accepted (400).
+            ureq::Error::StatusCode(400 | 404 | 410) => UsageError::BadFormat,
             _ => UsageError::Network,
         })?;
     let body = resp
