@@ -1,0 +1,83 @@
+# On every push to main: test and build for Windows and macOS. When Cargo.toml has a
+# version with no release yet, publish release v<version> with both downloads.
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write # to create the release
+
+concurrency:
+  group: release # one run at a time, so two merges can't race for the same release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: rustup update stable && rustup default stable
+
+      - run: cargo test
+
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          cargo build --release
+          mkdir dist
+          cp target/release/claude-usage-tray.exe dist/claude-usage-tray-windows-x64.exe
+
+      # shortcut: Apple silicon only (the runner is arm64); build a universal binary
+      # with lipo if Intel Mac users ask for it.
+      - name: Build (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          SDKROOT=$(xcrun --show-sdk-path) scripts/build.sh
+          mkdir dist
+          ditto -c -k --keepParent "output/Claude Usage.app" dist/Claude-Usage-macOS-arm64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-${{ runner.os }}
+          path: dist/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: New version?
+        id: version
+        run: |
+          tag="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists; bump the version in Cargo.toml to publish a new one."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.version.outputs.new == 'true'
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish the release
+        if: steps.version.outputs.new == 'true'
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" dist/* \
+            --title "${{ steps.version.outputs.tag }}" \
+            --target "$GITHUB_SHA" \
+            --generate-notes
