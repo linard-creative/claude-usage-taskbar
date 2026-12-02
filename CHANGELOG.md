@@ -6,6 +6,11 @@ change landed on `main`. Milestones (M1–M7) are tracked in
 
 ## 2026-12-02
 
+### Changed (release)
+- The macOS app is now universal: one `Claude-Usage-macOS.zip` runs on Apple
+  silicon and Intel Macs. `scripts/build.sh` builds both and joins them with
+  `lipo`, so the first build after this change takes about twice as long.
+
 ### Added
 - **Automatic login renewal.** Claude Code's login lasts about 8 hours. When it
   has expired, the app starts Claude Code hidden so Claude Code renews it:

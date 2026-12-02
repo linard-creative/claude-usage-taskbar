@@ -34,14 +34,12 @@ jobs:
           mkdir dist
           cp target/release/claude-usage-tray.exe dist/claude-usage-tray-windows-x64.exe
 
-      # shortcut: Apple silicon only (the runner is arm64); build a universal binary
-      # with lipo if Intel Mac users ask for it.
       - name: Build (macOS)
         if: runner.os == 'macOS'
         run: |
           SDKROOT=$(xcrun --show-sdk-path) scripts/build.sh
           mkdir dist
-          ditto -c -k --keepParent "output/Claude Usage.app" dist/Claude-Usage-macOS-arm64.zip
+          ditto -c -k --keepParent "output/Claude Usage.app" dist/Claude-Usage-macOS.zip
 
       - uses: actions/upload-artifact@v4
         with:

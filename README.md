@@ -52,7 +52,7 @@ Get the latest version from the Releases page on GitHub:
 - **Windows**: `claude-usage-tray-windows-x64.exe`. Run it; there's nothing to
   install. The app isn't code-signed, so Windows SmartScreen may warn: click
   **More info → Run anyway**.
-- **macOS** (Apple silicon): `Claude-Usage-macOS-arm64.zip`. Unzip it and move
+- **macOS** (Apple silicon and Intel): `Claude-Usage-macOS.zip`. Unzip it and move
   `Claude Usage.app` to Applications. The app isn't notarized by Apple, so the
   first open is blocked: open **System Settings → Privacy & Security** and click
   **Open Anyway**.
