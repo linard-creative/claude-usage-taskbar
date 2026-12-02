@@ -3,6 +3,13 @@
 A small tray app for Windows 11 and macOS that shows your Claude Pro plan usage
 (the 5-hour session and the weekly limit) without opening Claude. Written in Rust.
 
+It's standalone: download it and run it. There's no installer and nothing else to
+set up, apart from being signed in to Claude Code (see Requirements).
+
+<img src="docs/screenshot.png" alt="The usage panel: session at 94%, weekly at 13%, shown as orange pixel bars" width="338">
+
+*The usage panel, with sample data.*
+
 ## Features
 
 - **Tray / menu bar icon**: shows your session percentage, taking turns with the
