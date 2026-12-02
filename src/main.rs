@@ -32,6 +32,35 @@ struct State {
     settings_window: SettingsWindow,
     logo: Vec<u8>,
     autostart: (AutoLaunch, CheckMenuItem),
+    refresh: MenuItem,
+}
+
+/// A manual Refresh is allowed again 15 min after the last one, so it can't be spammed.
+const REFRESH_COOLDOWN: Duration = Duration::from_secs(15 * 60);
+
+/// Whole minutes (rounded up) until a manual Refresh is allowed again; 0 means now.
+fn refresh_wait_mins(last: Option<SystemTime>, now: SystemTime) -> u64 {
+    // A clock set back counts as the cooldown having passed.
+    let since = last.map_or(REFRESH_COOLDOWN, |t| {
+        now.duration_since(t).unwrap_or(REFRESH_COOLDOWN)
+    });
+    REFRESH_COOLDOWN
+        .saturating_sub(since)
+        .as_secs()
+        .div_ceil(60)
+}
+
+/// Disables the Refresh menu item and flyout button and shows the minutes left.
+fn set_refresh_wait(s: &State, mins: u64) {
+    s.refresh.set_enabled(mins == 0);
+    if mins == 0 {
+        s.refresh.set_text("Refresh");
+        s.flyout.set_refresh_wait("".into());
+    } else {
+        s.refresh.set_text(format!("Refresh (in {mins} min)"));
+        s.flyout
+            .set_refresh_wait(format!("Refresh in {mins} min").into());
+    }
 }
 
 thread_local! {
@@ -335,7 +364,8 @@ fn main() {
         None,
     );
     let quit = MenuItem::new("Quit", true, None);
-    let autostart_id = autostart.id().clone(); // the item itself moves into State
+    let autostart_id = autostart.id().clone(); // the items themselves move into State
+    let refresh_id = refresh.id().clone();
     let menu = Menu::with_items(&[&refresh, &open_settings, &autostart, &quit]).expect("tray menu");
     let tray = TrayIconBuilder::new()
         .with_menu(Box::new(menu))
@@ -411,6 +441,7 @@ fn main() {
         settings_window,
         logo: icon::logo_frame(Some(&settings::config_dir().join("logo.png"))),
         autostart: (auto, autostart),
+        refresh,
     }));
     restart_animation(&state, &tray);
     update_strip(&state.borrow());
@@ -427,6 +458,8 @@ fn main() {
     });
 
     std::thread::spawn(move || {
+        let mut last_manual = None; // when the last manual Refresh ran
+        let mut shown_wait = 0; // the minutes left the UI shows now
         loop {
             let result = usage::fetch_usage();
             let mins = if result == Err(UsageError::RateLimited) {
@@ -438,13 +471,24 @@ fn main() {
             // Short steps against the wall clock: one long wait stalls while the PC sleeps.
             let due = SystemTime::now() + Duration::from_secs(mins * 60);
             loop {
-                match refresh_rx.recv_timeout(Duration::from_secs(30)) {
+                let msg = refresh_rx.recv_timeout(Duration::from_secs(30));
+                let now = SystemTime::now();
+                let wait = refresh_wait_mins(last_manual, now);
+                if wait != shown_wait {
+                    shown_wait = wait;
+                    on_main(move |state, _| set_refresh_wait(&state.borrow(), wait));
+                }
+                match msg {
+                    Ok(()) if wait > 0 => {} // still cooling down
                     Ok(()) => {
-                        usage::allow_keychain_prompt(); // a manual Refresh may ask again
+                        last_manual = Some(now);
+                        shown_wait = refresh_wait_mins(last_manual, now);
+                        on_main(move |state, _| set_refresh_wait(&state.borrow(), shown_wait));
+                        usage::manual_refresh();
                         break;
                     }
                     Err(RecvTimeoutError::Disconnected) => return,
-                    Err(RecvTimeoutError::Timeout) if SystemTime::now() >= due => break,
+                    Err(RecvTimeoutError::Timeout) if now >= due => break,
                     Err(RecvTimeoutError::Timeout) => {}
                 }
             }
@@ -452,7 +496,7 @@ fn main() {
         }
     });
 
-    let (refresh_id, quit_id) = (refresh.id().clone(), quit.id().clone());
+    let quit_id = quit.id().clone();
     let settings_id = open_settings.id().clone();
     MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
         // Refresh and Quit are thread-safe; windows and menu items live on the event loop.
@@ -494,9 +538,22 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{flyout_position, shows_numbers};
+    use super::{flyout_position, refresh_wait_mins, shows_numbers};
     use crate::usage::UsageError::*;
+    use std::time::{Duration, SystemTime};
     const WORK: [i32; 4] = [0, 0, 1920, 1032]; // 1080p, 48 px taskbar at the bottom
+
+    #[test]
+    fn refresh_waits_15_min_after_a_manual_one() {
+        let t = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
+        let after = |s| refresh_wait_mins(Some(t), t + Duration::from_secs(s));
+        assert_eq!(refresh_wait_mins(None, t), 0);
+        assert_eq!(after(0), 15);
+        assert_eq!(after(61), 14); // 13 min 59 s left rounds up
+        assert_eq!(after(14 * 60 + 59), 1);
+        assert_eq!(after(15 * 60), 0);
+        assert_eq!(refresh_wait_mins(Some(t), t - Duration::from_secs(60)), 0); // clock set back
+    }
 
     #[test]
     fn numbers_shown_only_for_no_error_network_rate_limit() {

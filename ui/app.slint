@@ -73,17 +73,21 @@ component IconButton inherits Rectangle {
     in property <string> label; // what screen readers say
     in property <bool> busy; // dims the icon and, with `spin`, turns it
     in property <bool> spin;
+    in property <bool> enabled: true; // false: flat, faded, no accent, ignores clicks
     callback clicked();
     width: 32px;
     height: 32px;
     border-radius: 12px;
-    background: Theme.raised;
+    background: enabled ? Theme.raised : transparent;
     border-width: focus.has-focus ? 2px : 1px;
-    border-color: touch.has-hover || focus.has-focus ? Theme.accent : Theme.border;
+    border-color: enabled && (touch.has-hover || focus.has-focus) ? Theme.accent : Theme.border;
     accessible-role: button;
     accessible-label: label;
+    accessible-enabled: enabled;
     accessible-action-default => {
-        root.clicked();
+        if root.enabled {
+            root.clicked();
+        }
     }
     Text {
         width: 100%;
@@ -94,11 +98,12 @@ component IconButton inherits Rectangle {
         color: Theme.text;
         horizontal-alignment: center;
         vertical-alignment: center;
-        opacity: root.busy ? 0.5 : 1;
+        opacity: !root.enabled ? 0.3 : root.busy ? 0.5 : 1;
         transform-rotation: root.busy && root.spin ? Math.mod(animation-tick(), 1s) / 1s * 360deg : 0deg;
     }
 
     touch := TouchArea {
+        enabled: root.enabled;
         clicked => {
             root.clicked();
         }
@@ -107,7 +112,7 @@ component IconButton inherits Rectangle {
     focus := FocusScope {
         focus-on-click: false; // else the first click only takes focus and the TouchArea never sees it
         key-pressed(e) => {
-            if e.text == " " || e.text == Key.Return {
+            if root.enabled && (e.text == " " || e.text == Key.Return) {
                 root.clicked();
                 return accept;
             }
@@ -362,6 +367,7 @@ export component Flyout inherits Window {
     in property <bool> sweep; // false when Windows animations are off
     in property <string> refresh-glyph;
     in property <string> glyph-font;
+    in property <string> refresh-wait; // "Refresh in 12 min" while cooling down, else empty
     property <bool> refreshing;
     callback refresh();
 
@@ -433,19 +439,28 @@ export component Flyout inherits Window {
 
             HorizontalLayout {
                 spacing: 8px;
-                Text {
-                    text: updated;
-                    font-size: 12px;
-                    color: Theme.muted;
-                    vertical-alignment: center;
+                VerticalLayout {
+                    alignment: center;
+                    Text {
+                        text: updated;
+                        font-size: 12px;
+                        color: Theme.muted;
+                    }
+
+                    if refresh-wait != "": Text {
+                        text: refresh-wait;
+                        font-size: 12px;
+                        color: Theme.muted;
+                    }
                 }
 
                 IconButton {
                     icon: root.refresh-glyph;
                     font: root.glyph-font;
-                    label: "Refresh";
+                    label: root.refresh-wait == "" ? "Refresh" : root.refresh-wait;
                     busy: root.refreshing;
                     spin: root.sweep;
+                    enabled: root.refreshing || root.refresh-wait == ""; // stays lit while it spins
                     clicked => {
                         if !root.refreshing {
                             root.refreshing = true;
@@ -457,7 +472,7 @@ export component Flyout inherits Window {
         }
     }
 
-    // Clicks are ignored for 1.5s after a Refresh so it can't be spammed.
+    // The icon spins for 1.5s after a Refresh; the app then disables it for 15 min.
     Timer {
         interval: 1.5s;
         running: root.refreshing;

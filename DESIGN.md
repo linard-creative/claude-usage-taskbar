@@ -106,7 +106,11 @@ Width 290px, padding 20px.
 - Refresh: icon only, 32 × 32px, `surface-raised`, 1px `border`; hover and
   keyboard focus show the accent. The icon is the refresh glyph `E72C` from
   Segoe Fluent Icons (built into Windows 11), 14px, in `text`. Screen readers
-  still say "Refresh".
+  still say "Refresh". After a manual Refresh the icon spins for 1.5 s, then the
+  button is disabled for 15 min: no background, icon at 30%, no accent on
+  hover, clicks ignored. Under the "Updated" text a second muted 12px line says
+  `Refresh in 12 min` (rounded up). The tray menu item is greyed out and reads
+  `Refresh (in 12 min)`.
 - No warning colors in the flyout. The tray icon ring already shows
   amber/red; the flyout stays one color.
 

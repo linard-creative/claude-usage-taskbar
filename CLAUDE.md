@@ -40,7 +40,9 @@ Visual design (pixel matrix look, colors, radii, flyout and strip layout):
 - Only ever **read** the login: `%USERPROFILE%\.claude\.credentials.json` on
   Windows; on macOS the Keychain item `Claude Code-credentials` (read via
   `/usr/bin/security`, falling back to `~/.claude/.credentials.json`). Never
-  write, refresh, or copy it.
+  write, refresh, or copy it. When it has expired, the app may start Claude
+  Code (`claude auth status`, then `claude -p hi --model haiku`), hidden, at
+  most once an hour, so Claude Code renews it; the app itself still only reads.
 - Send the access token only to `https://api.anthropic.com`. Never print or log
   it, and keep it out of fixtures, test files, and error messages.
 - Never show failed or stale data as current: every number in the flyout shows

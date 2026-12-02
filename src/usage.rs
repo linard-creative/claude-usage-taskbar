@@ -1,7 +1,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Deserializer};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::time::Duration;
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -104,8 +105,13 @@ pub fn best_token(
 /// Set when the user denied the Keychain prompt; cleared when they ask to try again.
 static KEYCHAIN_DENIED: AtomicBool = AtomicBool::new(false);
 
-pub fn allow_keychain_prompt() {
+/// When the app last asked Claude Code to renew the login (ms since 1970).
+static LAST_RENEW_MS: AtomicI64 = AtomicI64::new(0);
+
+/// A manual Refresh may ask for the Keychain again and renew the login again.
+pub fn manual_refresh() {
     KEYCHAIN_DENIED.store(false, Ordering::Relaxed);
+    LAST_RENEW_MS.store(0, Ordering::Relaxed);
 }
 
 /// `security` exit code 44 is "item not found"; any other failure means access was refused.
@@ -161,7 +167,89 @@ pub fn credentials_path() -> PathBuf {
         .join(".credentials.json")
 }
 
+/// Claude Code commands that renew its login, cheapest first: a check that sends no
+/// message, then a one-word prompt to the smallest model.
+const RENEW: [&[&str]; 2] = [
+    &["auth", "status"],
+    &[
+        "-p",
+        "hi",
+        "--model",
+        "haiku",
+        "--tools",
+        "",
+        "--strict-mcp-config",
+        "--no-session-persistence",
+    ],
+];
+
+const HOUR_MS: i64 = 3_600_000;
+
+fn renew_due(last_ms: i64, now_ms: i64) -> bool {
+    now_ms - last_ms >= HOUR_MS
+}
+
+/// The app never touches the login itself; it lets Claude Code renew it when expired.
 pub fn fetch_usage() -> Result<Usage, UsageError> {
+    let result = fetch_once();
+    let now = Utc::now().timestamp_millis();
+    if result != Err(UsageError::LoginExpired)
+        || !renew_due(LAST_RENEW_MS.load(Ordering::Relaxed), now)
+    {
+        return result;
+    }
+    LAST_RENEW_MS.store(now, Ordering::Relaxed);
+    for args in RENEW {
+        run_claude(args);
+        let r = fetch_once();
+        if r != Err(UsageError::LoginExpired) {
+            return r;
+        }
+    }
+    Err(UsageError::LoginExpired)
+}
+
+/// shortcut: only finds the native install (~/.local/bin) or `claude` on PATH;
+/// add other install paths if renewing never works on a machine.
+fn claude_exe() -> PathBuf {
+    let name = if cfg!(windows) {
+        "claude.exe"
+    } else {
+        "claude"
+    };
+    let p = dirs::home_dir()
+        .unwrap_or_default()
+        .join(".local")
+        .join("bin")
+        .join(name);
+    if p.exists() { p } else { "claude".into() }
+}
+
+/// Runs Claude Code hidden, outside any project, for at most 60 s. Output is never read.
+fn run_claude(args: &[&str]) {
+    let mut cmd = Command::new(claude_exe());
+    cmd.args(args)
+        .current_dir(std::env::temp_dir())
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let Ok(mut child) = cmd.spawn() else { return };
+    for _ in 0..120 {
+        if !matches!(child.try_wait(), Ok(None)) {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+fn fetch_once() -> Result<Usage, UsageError> {
     let token = token(Utc::now().timestamp_millis())?;
     let agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(15)))
@@ -260,6 +348,13 @@ mod tests {
             Err(UsageError::BadFormat)
         );
         assert_eq!(parse_usage("not json"), Err(UsageError::BadFormat));
+    }
+
+    #[test]
+    fn renews_at_most_once_an_hour() {
+        assert!(renew_due(0, HOUR_MS)); // never tried (or manual Refresh)
+        assert!(!renew_due(1000, 1000 + HOUR_MS - 1));
+        assert!(renew_due(1000, 1000 + HOUR_MS));
     }
 
     #[test]
