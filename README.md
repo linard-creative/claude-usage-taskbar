@@ -84,22 +84,6 @@ Then run `target\release\claude-usage-tray.exe` (Windows). On macOS, run
 `scripts/test-app.sh` to build the `.app` and open it, or `scripts/build.sh` to
 only build it into `output/Claude Usage.app`.
 
-## Making a release
-
-Every push or merge to `main` runs the Build and release workflow
-(`.github/workflows/release.yml`): it runs the tests and builds the Windows and
-macOS apps. To publish a new version:
-
-1. Set the new version in `Cargo.toml` (for example `0.2.0`) and add it to
-   `CHANGELOG.md`.
-2. Merge (or push) to `main`.
-3. In about 10–15 minutes the workflow publishes release `v0.2.0` with both
-   downloads and notes made from the commits. Follow it in the repository's
-   **Actions** tab.
-
-If a release for the version in `Cargo.toml` already exists, the workflow only
-builds and tests; nothing is published.
-
 ## Files
 
 Settings live in `settings.toml`, with your optional `logo.png` next to it:
