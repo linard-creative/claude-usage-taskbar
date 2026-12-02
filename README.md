@@ -3,6 +3,13 @@
 A small tray app for Windows 11 and macOS that shows your Claude Pro plan usage
 (the 5-hour session and the weekly limit) without opening Claude. Written in Rust.
 
+It's standalone: download it and run it. There's no installer and nothing else to
+set up, apart from being signed in to Claude Code (see Requirements).
+
+<img src="docs/screenshot.png" alt="The usage panel: session at 94%, weekly at 13%, shown as orange pixel bars" width="338"> <img src="docs/screenshot-settings.png" alt="The settings window: display style, tray icon animation, notifications, and Start with Windows" width="428">
+
+*The usage panel and the settings window, with sample data.*
+
 ## Features
 
 - **Tray / menu bar icon**: shows your session percentage, taking turns with the
@@ -19,8 +26,9 @@ A small tray app for Windows 11 and macOS that shows your Claude Pro plan usage
 - **Three display styles**, picked in Settings:
   - Icon + tooltip
   - Icon + panel (default)
-  - Strip on taskbar (Windows): an always-visible strip left of the tray icons
-    that hides during full-screen video or games. On macOS: text in the menu bar.
+  - Strip on taskbar (Windows only): an always-visible strip left of the tray icons
+    that hides during full-screen video or games. macOS has no taskbar strip;
+    this option shows the usage as text next to the menu bar icon instead.
 - **Notifications**: when a limit reaches your "Notify at" level (50–99%, default
   80%), and when a limit you'd passed resets. Each can be turned off.
 - **Icon animation**: fade, switch, or off, with a hold time of 1–30 seconds.
@@ -52,7 +60,7 @@ Get the latest version from the Releases page on GitHub:
 - **Windows**: `claude-usage-tray-windows-x64.exe`. Run it; there's nothing to
   install. The app isn't code-signed, so Windows SmartScreen may warn: click
   **More info → Run anyway**.
-- **macOS** (Apple silicon): `Claude-Usage-macOS-arm64.zip`. Unzip it and move
+- **macOS** (Apple silicon and Intel): `Claude-Usage-macOS.zip`. Unzip it and move
   `Claude Usage.app` to Applications. The app isn't notarized by Apple, so the
   first open is blocked: open **System Settings → Privacy & Security** and click
   **Open Anyway**.
