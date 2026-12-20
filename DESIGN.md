@@ -174,8 +174,9 @@ Made by linardcreative                     12px muted
 - **Text in menu bar** replaces the strip (style C). No strip window; the
   menu bar icon shows plain text next to it: `42% · 18%` (session · week);
   when an update failed and old numbers are shown, `42% · 18% · 12m ago`
-  (icon goes grey); `Loading…` before the first poll; `Usage unavailable`
-  when there are no numbers. Styles A and B show no text.
+  (icon goes grey); `Loading…` before the first poll; a short reason such as
+  `Sign in to Claude Code` when there are no numbers (same texts as the
+  Windows strip). Styles A and B show no text.
 - Refresh icon: the glyph `↻` in the system font (Segoe Fluent Icons doesn't
   exist on the Mac). Windows keeps `E72C`.
 - Light/dark follows the macOS appearance. Colors and radii are unchanged.
@@ -188,6 +189,7 @@ Made by linardcreative                     12px muted
 | Current data | Lit cells in accent | Lit cells in accent |
 | Update failed, old data | Bar cells `cell-stale`, numeral cells `text-muted`, message above divider | Lit cells `cell-stale`, % in `text-muted`, age still shown |
 | No data at all | No grids; message only (as today) | Message text only (as today) |
+| Signed out | Message, then a Sign in button (88 × 32px, styled like Refresh, 14px text), then `Or run this in a terminal:` (12px muted) over the command (12px `text`, selectable) | `Sign in to Claude Code` |
 
 ## Motion
 

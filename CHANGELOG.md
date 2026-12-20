@@ -4,6 +4,26 @@ Everything built into the Claude usage tray, newest first. Dates are when the
 change landed on `main`. Milestones (M1–M7) are tracked in
 [docs/milestone.md](docs/milestone.md).
 
+## 2026-12-20
+
+### Added
+- **Sign in button.** When there is no login, the panel shows a button that opens
+  a terminal running `claude auth login`, with the command below it to copy. The
+  app updates as soon as the sign-in ends, even during the Refresh limit.
+
+### Changed
+- When there are no numbers, the taskbar strip (and the macOS menu bar text) says
+  why, for example "Sign in to Claude Code", instead of "Usage unavailable".
+- The release workflow can write to the repo only in the step that publishes.
+- README shows the "Made with Slint" badge its licence asks for, and says login
+  renewal on Windows needs the standard Claude Code installer.
+
+### Fixed
+- A login that has ended for good says "Sign in to Claude Code to see usage"
+  instead of "Open Claude Code to refresh your login", and no longer starts
+  Claude Code every hour for nothing.
+- Automatic updates no longer pause when the computer's clock is set back.
+
 ## 2026-12-02
 
 ### Changed (release)

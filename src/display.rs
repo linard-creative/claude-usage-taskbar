@@ -244,6 +244,17 @@ pub fn error_text(e: UsageError, has_data: bool, minutes_since: i64) -> String {
     }
 }
 
+/// Why there are no numbers, short enough for the strip and the macOS menu bar.
+pub fn short_error(e: UsageError) -> &'static str {
+    match e {
+        UsageError::NoCredentials => "Sign in to Claude Code",
+        UsageError::LoginExpired => "Open Claude Code",
+        UsageError::Network => "Can't reach Anthropic",
+        UsageError::RateLimited => "Rate limited",
+        UsageError::BadFormat => "App needs an update",
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

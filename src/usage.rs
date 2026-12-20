@@ -76,6 +76,10 @@ struct Oauth {
 
 pub fn parse_token(text: &str, now_ms: i64) -> Result<String, UsageError> {
     let c: Credentials = serde_json::from_str(text).map_err(|_| UsageError::NoCredentials)?;
+    // A login that ended for good is left blank; Claude Code can't renew that, only a new sign-in can.
+    if c.oauth.token.is_empty() {
+        return Err(UsageError::NoCredentials);
+    }
     if c.oauth.expires_at <= now_ms {
         return Err(UsageError::LoginExpired);
     }
@@ -211,7 +215,7 @@ pub fn fetch_usage() -> Result<Usage, UsageError> {
 
 /// shortcut: only finds the native install (~/.local/bin) or `claude` on PATH;
 /// add other install paths if renewing never works on a machine.
-fn claude_exe() -> PathBuf {
+pub fn claude_exe() -> PathBuf {
     let name = if cfg!(windows) {
         "claude.exe"
     } else {
@@ -407,6 +411,11 @@ mod tests {
             ("missing", None),
             ("empty", Some("{}")),
             ("garbage", Some("garbage")),
+            // What Claude Code leaves behind when the login has ended for good.
+            (
+                "ended",
+                Some(r#"{"claudeAiOauth":{"accessToken":"","expiresAt":0}}"#),
+            ),
         ] {
             let p = cred_file(n, c);
             assert_eq!(read_token(&p, 0), Err(UsageError::NoCredentials), "{n}");
