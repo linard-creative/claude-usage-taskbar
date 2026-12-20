@@ -100,6 +100,18 @@ pub fn before_settings_show(ww: &winit::window::Window) {
     ww.set_taskbar_icon(Icon::from_resource(1, None).ok());
 }
 
+/// Runs Claude Code's own sign-in in a new terminal window, which closes when it ends.
+/// Returns a function that waits for that.
+pub fn open_sign_in(claude: std::path::PathBuf) -> std::io::Result<impl FnOnce() + Send> {
+    use std::os::windows::process::CommandExt;
+    let mut child = std::process::Command::new(claude)
+        .args(["auth", "login"])
+        .current_dir(std::env::temp_dir())
+        .creation_flags(0x10) // CREATE_NEW_CONSOLE
+        .spawn()?;
+    Ok(move || drop(child.wait()))
+}
+
 pub fn autostart(exe: &std::path::Path) -> AutoLaunch {
     AutoLaunchBuilder::new()
         .set_app_name("claude-usage-tray")
@@ -150,8 +162,7 @@ pub fn update_strip(s: &State) {
             s.strip.set_motion(animations_on());
             ""
         }
-        (None, None) => "Loading…",
-        _ => "Usage unavailable", // the tray tooltip says why
+        (_, e) => e.map_or("Loading…", display::short_error),
     };
     s.strip.set_message(message.into());
     s.strip.set_stale(s.error.is_some());

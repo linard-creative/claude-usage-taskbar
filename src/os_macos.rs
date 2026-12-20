@@ -72,6 +72,33 @@ pub fn after_flyout_show(_ww: &winit::window::Window) {}
 
 pub fn before_settings_show(_ww: &winit::window::Window) {}
 
+/// Runs Claude Code's own sign-in in a new Terminal window. Returns a function that waits
+/// for it to end.
+pub fn open_sign_in(claude: std::path::PathBuf) -> std::io::Result<impl FnOnce() + Send> {
+    use std::os::unix::fs::PermissionsExt;
+    // Terminal runs a .command file without the permission prompt that scripting it needs.
+    // The file deletes itself at the end, which is how the app knows the sign-in is over.
+    let script = std::env::temp_dir().join("claude-sign-in.command");
+    let text = format!("#!/bin/sh\n'{}' auth login\nrm \"$0\"\n", claude.display());
+    std::fs::write(&script, text)?;
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700))?;
+    let opened = std::process::Command::new("/usr/bin/open")
+        .arg(&script)
+        .status()?;
+    if !opened.success() {
+        return Err(std::io::Error::other("open failed"));
+    }
+    Ok(move || {
+        // At most 10 min: closing the window early leaves the file behind.
+        for _ in 0..600 {
+            if !script.exists() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_secs(1));
+        }
+    })
+}
+
 pub fn autostart(exe: &std::path::Path) -> AutoLaunch {
     AutoLaunchBuilder::new()
         .set_app_name("claude-usage-tray")
@@ -92,8 +119,7 @@ pub fn update_strip(s: &State) {
         (Some((u, at)), e) if shows_numbers(e) => {
             display::menu_bar_text(u, e.map(|_| *at), Utc::now())
         }
-        (None, None) => "Loading…".into(),
-        _ => "Usage unavailable".into(), // the tooltip says why
+        (_, e) => e.map_or("Loading…", display::short_error).into(),
     };
     SHOWN.with_borrow_mut(|shown| {
         if *shown == text {

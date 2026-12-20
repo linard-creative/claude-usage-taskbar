@@ -35,6 +35,13 @@ struct State {
     refresh: MenuItem,
 }
 
+/// Why the poll thread should update now instead of waiting.
+#[derive(PartialEq)]
+enum Wake {
+    Refresh,
+    SignInDone, // skips the Refresh cooldown
+}
+
 /// A manual Refresh is allowed again 15 min after the last one, so it can't be spammed.
 const REFRESH_COOLDOWN: Duration = Duration::from_secs(15 * 60);
 
@@ -48,6 +55,11 @@ fn refresh_wait_mins(last: Option<SystemTime>, now: SystemTime) -> u64 {
         .saturating_sub(since)
         .as_secs()
         .div_ceil(60)
+}
+
+/// Time for the next automatic update? Being further away than `every` means the clock was set back.
+fn poll_due(due: SystemTime, every: Duration, now: SystemTime) -> bool {
+    now >= due || due > now + every
 }
 
 /// Disables the Refresh menu item and flyout button and shows the minutes left.
@@ -184,6 +196,7 @@ fn fill_flyout(s: &State) {
         (None, Some(_)) => String::new(),
     };
     f.set_message(message.into());
+    f.set_signed_out(s.error == Some(UsageError::NoCredentials));
     match (&s.last, s.error) {
         (Some((u, at)), e) if shows_numbers(e) => {
             let (sp, wp) = (
@@ -373,11 +386,27 @@ fn main() {
         .build()
         .expect("tray icon");
 
-    let (refresh_tx, refresh_rx) = mpsc::channel::<()>();
+    let (refresh_tx, refresh_rx) = mpsc::channel::<Wake>();
     let flyout = Flyout::new().expect("flyout window");
     let tx = refresh_tx.clone();
     flyout.on_refresh(move || {
-        let _ = tx.send(());
+        let _ = tx.send(Wake::Refresh);
+    });
+    let (fw, tx) = (flyout.as_weak(), refresh_tx.clone());
+    flyout.on_sign_in(move || {
+        let f = fw.unwrap();
+        match os::open_sign_in(usage::claude_exe()) {
+            Ok(wait) => {
+                f.set_shown(false);
+                let _ = f.hide(); // also stops a double click from opening two terminals
+                let tx = tx.clone();
+                std::thread::spawn(move || {
+                    wait();
+                    let _ = tx.send(Wake::SignInDone);
+                });
+            }
+            Err(_) => f.set_message("Couldn't start Claude Code. Is it installed?".into()),
+        }
     });
     flyout.set_refresh_glyph(os::REFRESH_GLYPH.into());
     flyout.set_glyph_font(os::GLYPH_FONT.into());
@@ -469,7 +498,8 @@ fn main() {
             };
             on_main(move |state, tray| apply_result(state, tray, result));
             // Short steps against the wall clock: one long wait stalls while the PC sleeps.
-            let due = SystemTime::now() + Duration::from_secs(mins * 60);
+            let every = Duration::from_secs(mins * 60);
+            let due = SystemTime::now() + every;
             loop {
                 let msg = refresh_rx.recv_timeout(Duration::from_secs(30));
                 let now = SystemTime::now();
@@ -479,16 +509,18 @@ fn main() {
                     on_main(move |state, _| set_refresh_wait(&state.borrow(), wait));
                 }
                 match msg {
-                    Ok(()) if wait > 0 => {} // still cooling down
-                    Ok(()) => {
-                        last_manual = Some(now);
-                        shown_wait = refresh_wait_mins(last_manual, now);
-                        on_main(move |state, _| set_refresh_wait(&state.borrow(), shown_wait));
+                    Ok(Wake::Refresh) if wait > 0 => {} // still cooling down
+                    Ok(wake) => {
+                        if wake == Wake::Refresh {
+                            last_manual = Some(now);
+                            shown_wait = refresh_wait_mins(last_manual, now);
+                            on_main(move |state, _| set_refresh_wait(&state.borrow(), shown_wait));
+                        }
                         usage::manual_refresh();
                         break;
                     }
                     Err(RecvTimeoutError::Disconnected) => return,
-                    Err(RecvTimeoutError::Timeout) if now >= due => break,
+                    Err(RecvTimeoutError::Timeout) if poll_due(due, every, now) => break,
                     Err(RecvTimeoutError::Timeout) => {}
                 }
             }
@@ -501,7 +533,7 @@ fn main() {
     MenuEvent::set_event_handler(Some(move |e: MenuEvent| {
         // Refresh and Quit are thread-safe; windows and menu items live on the event loop.
         if e.id == refresh_id {
-            let _ = refresh_tx.send(());
+            let _ = refresh_tx.send(Wake::Refresh);
         } else if e.id == quit_id {
             let _ = slint::quit_event_loop();
         } else if e.id == settings_id {
@@ -538,7 +570,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::{flyout_position, refresh_wait_mins, shows_numbers};
+    use super::{flyout_position, poll_due, refresh_wait_mins, shows_numbers};
     use crate::usage::UsageError::*;
     use std::time::{Duration, SystemTime};
     const WORK: [i32; 4] = [0, 0, 1920, 1032]; // 1080p, 48 px taskbar at the bottom
@@ -553,6 +585,15 @@ mod tests {
         assert_eq!(after(14 * 60 + 59), 1);
         assert_eq!(after(15 * 60), 0);
         assert_eq!(refresh_wait_mins(Some(t), t - Duration::from_secs(60)), 0); // clock set back
+    }
+
+    #[test]
+    fn polls_when_due_or_clock_set_back() {
+        let t = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000);
+        let every = Duration::from_secs(300);
+        assert!(!poll_due(t + every, every, t));
+        assert!(poll_due(t + every, every, t + every));
+        assert!(poll_due(t + every, every, t - Duration::from_secs(7200))); // clock set back
     }
 
     #[test]

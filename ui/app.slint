@@ -68,7 +68,7 @@ component Numeral inherits Rectangle {
 }
 
 component IconButton inherits Rectangle {
-    in property <string> icon; // a glyph from `font`
+    in property <string> icon; // a glyph from `font`, or a short word with a wider `width`
     in property <string> font;
     in property <string> label; // what screen readers say
     in property <bool> busy; // dims the icon and, with `spin`, turns it
@@ -362,6 +362,7 @@ export component Flyout inherits Window {
     in property <[ModelRow]> models;
     in property <string> updated;
     in property <string> message;
+    in property <bool> signed-out; // shows the Sign in button under the message
     in property <bool> stale;
     in property <bool> shown; // set true after opening to light the bars
     in property <bool> sweep; // false when Windows animations are off
@@ -370,6 +371,7 @@ export component Flyout inherits Window {
     in property <string> refresh-wait; // "Refresh in 12 min" while cooling down, else empty
     property <bool> refreshing;
     callback refresh();
+    callback sign-in();
 
     title: "Claude usage";
     no-frame: true;
@@ -427,6 +429,39 @@ export component Flyout inherits Window {
                 font-size: 14px;
                 color: Theme.text;
                 wrap: word-wrap;
+            }
+
+            if signed-out: VerticalLayout {
+                spacing: 14px;
+                HorizontalLayout {
+                    alignment: start;
+                    IconButton {
+                        width: 88px;
+                        icon: "Sign in";
+                        label: "Sign in";
+                        clicked => {
+                            root.sign-in();
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: 4px;
+                    Text {
+                        text: "Or run this in a terminal:";
+                        font-size: 12px;
+                        color: Theme.muted;
+                    }
+
+                    // An input so the command can be selected and copied.
+                    TextInput {
+                        text: "claude auth login";
+                        read-only: true;
+                        font-size: 12px;
+                        color: Theme.text;
+                        accessible-label: "Sign-in command";
+                    }
+                }
             }
 
             VerticalLayout {
@@ -896,8 +931,8 @@ export component SettingsWindow inherits Window {
                 }
             }
 
-            // Slint's royalty-free license wants AboutSlint here, or its badge on a public download
-            // page, once the app is shared with anyone; fine to leave out while it's personal use.
+            // Slint's royalty-free license wants AboutSlint here or its badge on the public download
+            // page; the badge is in README.md, so keep it there.
             Text {
                 text: "Made by linardcreative";
                 font-size: 12px;

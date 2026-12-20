@@ -43,6 +43,8 @@ Visual design (pixel matrix look, colors, radii, flyout and strip layout):
   write, refresh, or copy it. When it has expired, the app may start Claude
   Code (`claude auth status`, then `claude -p hi --model haiku`), hidden, at
   most once an hour, so Claude Code renews it; the app itself still only reads.
+  When there is no login, the panel's Sign in button opens a terminal running
+  `claude auth login`: only on a click, never by itself.
 - Send the access token only to `https://api.anthropic.com`. Never print or log
   it, and keep it out of fixtures, test files, and error messages.
 - Never show failed or stale data as current: every number in the flyout shows

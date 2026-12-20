@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write # to create the release
+  contents: read # the build runs code from many packages, so it can't write to the repo
 
 concurrency:
   group: release # one run at a time, so two merges can't race for the same release
@@ -49,6 +49,8 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the release
     env:
       GH_TOKEN: ${{ github.token }}
     steps:

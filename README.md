@@ -46,7 +46,11 @@ set up, apart from being signed in to Claude Code (see Requirements).
   has expired, the app quietly starts Claude Code (hidden, at most once an hour)
   so Claude Code renews it: first `claude auth status`, which sends no message,
   then a one-word prompt to Haiku if that wasn't enough. If that can't help,
-  you see "Open Claude Code to refresh your login".
+  you see "Open Claude Code to refresh your login". A login that has ended for
+  good can't be renewed; you then see "Sign in to Claude Code to see usage".
+- **Sign in button**: when you're signed out, the panel has a Sign in button that
+  opens a terminal running `claude auth login` (the command is shown too, if you'd
+  rather run it yourself). The numbers update as soon as you're done.
 - **Light and safe**: near-zero CPU when idle, only one copy runs at a time.
   It only *reads* Claude Code's login, never changes it itself, and sends it
   only to `api.anthropic.com`.
@@ -71,7 +75,8 @@ Get the latest version from the Releases page on GitHub:
   its login). The Claude desktop app keeps its own login, which the app can't
   use: you need the `claude` command line tool (or the VS Code extension).
 - For the automatic login renewal, `claude` installed with the standard
-  installer (`~/.local/bin`) or on your PATH.
+  installer (`~/.local/bin`) or on your PATH. On Windows, use the standard
+  installer: the npm version isn't found.
 - [Rust](https://rustup.rs) to build it.
 
 ## Build and run
@@ -99,3 +104,5 @@ macOS) so it points to the new place.
 Usage comes from the same unofficial endpoint Claude Code's `/usage` uses, so it
 may change without notice; the app then says it needs an update. Not affiliated
 with Anthropic.
+
+[<img src="https://raw.githubusercontent.com/slint-ui/slint/master/logo/MadeWithSlint-logo-whitebg.png" alt="Made with Slint" width="140">](https://slint.dev)
